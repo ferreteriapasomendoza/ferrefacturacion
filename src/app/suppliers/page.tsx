@@ -5,7 +5,7 @@ import { SidebarInset, SidebarTrigger } from "@/components/ui/sidebar"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
-import { getDb, Supplier, addSupplier, updateSupplier } from "@/lib/db"
+import { getDb, Supplier, addSupplier, updateSupplier, deleteSupplier } from "@/lib/db"
 import { Plus, Edit, Truck, CreditCard, Percent, Save, Trash2, Phone, Hash, AtSign, Wallet } from "lucide-react"
 import { 
   Dialog, 
@@ -101,6 +101,14 @@ export default function SuppliersPage() {
 
     setIsDialogOpen(false)
     refreshData()
+  }
+
+  const handleDelete = (id: string) => {
+    if (confirm('¿Estás seguro de que deseas eliminar este proveedor?')) {
+      deleteSupplier(id)
+      refreshData()
+      toast({ title: "Proveedor eliminado", description: "El registro ha sido borrado correctamente." })
+    }
   }
 
   const addPhoneField = () => {
@@ -230,9 +238,19 @@ export default function SuppliersPage() {
                   </TableCell>
                   <TableCell>{s.discount}%</TableCell>
                   <TableCell className="text-right">
-                    <Button variant="ghost" size="icon" onClick={() => handleOpenDialog(s)}>
-                      <Edit className="h-4 w-4" />
-                    </Button>
+                    <div className="flex justify-end gap-2">
+                      <Button variant="ghost" size="icon" onClick={() => handleOpenDialog(s)}>
+                        <Edit className="h-4 w-4" />
+                      </Button>
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        className="text-destructive hover:bg-destructive/10"
+                        onClick={() => handleDelete(s.id)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}

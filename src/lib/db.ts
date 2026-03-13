@@ -102,6 +102,12 @@ export const updateSupplier = (supplier: Supplier) => {
   saveDb(db);
 };
 
+export const deleteSupplier = (id: string) => {
+  const db = getDb();
+  db.suppliers = db.suppliers.filter((s: Supplier) => s.id !== id);
+  saveDb(db);
+};
+
 export const addPaymentMethod = (method: string) => {
   const db = getDb();
   if (!db.paymentMethods.includes(method)) {
