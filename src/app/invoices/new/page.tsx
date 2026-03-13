@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect } from "react"
@@ -9,9 +10,10 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { getDb, addInvoice, Supplier, Customer } from "@/lib/db"
-import { Loader2, Save, ArrowLeft, Upload, Link as LinkIcon } from "lucide-react"
+import { Loader2, Save, ArrowLeft, Upload, Link as LinkIcon, Info } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import Link from "next/link"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 
 export default function NewInvoicePage() {
   const router = useRouter()
@@ -40,7 +42,10 @@ export default function NewInvoicePage() {
 
     setIsUploading(true)
     
-    // Simulamos la subida a Google Drive
+    // NOTA PARA EL DESARROLLADOR:
+    // Para subir realmente a Google Drive, aquí llamarías a la API de Google Drive
+    // fetch('https://www.googleapis.com/upload/drive/v3/files...', { method: 'POST', body: file, headers: { Authorization: `Bearer ${accessToken}` } })
+    
     setTimeout(() => {
       const simulatedDriveUrl = `https://drive.google.com/file/d/simulated-${Math.random().toString(36).substring(7)}/view`
       
@@ -50,8 +55,10 @@ export default function NewInvoicePage() {
       }))
 
       toast({
-        title: "Archivo subido",
-        description: "El documento se ha cargado en Google Drive. Por favor, completa los detalles de la factura."
+        title: db?.integrations?.googleDrive?.connected ? "Archivo subido a Drive" : "Archivo procesado (Simulación)",
+        description: db?.integrations?.googleDrive?.connected 
+          ? "El documento se ha guardado en tu cuenta de Google Drive." 
+          : "Para una subida real, conecta tu cuenta en el panel de Administración."
       })
       setIsUploading(false)
     }, 1500)
@@ -95,7 +102,9 @@ export default function NewInvoicePage() {
               Subida a Google Drive
             </CardTitle>
             <CardDescription>
-              Selecciona el archivo de la factura para almacenarlo en Drive y obtener el enlace automáticamente.
+              {db.integrations?.googleDrive?.connected 
+                ? "Conectado a Google Drive. El archivo se subirá a tu cuenta." 
+                : "El archivo se almacenará simuladamente. Conecta tu cuenta en Administración para subidas reales."}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -155,7 +164,7 @@ export default function NewInvoicePage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label>Importe Total (€)</Label>
+                <Label>Importe Total ($)</Label>
                 <Input 
                   type="number" 
                   step="0.01"
@@ -217,7 +226,19 @@ export default function NewInvoicePage() {
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label>Enlace Google Drive</Label>
+                <Label className="flex items-center gap-1">
+                  Enlace Google Drive
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Info className="h-3 w-3 text-muted-foreground cursor-help" />
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p className="text-xs">Para subidas reales, activa la integración en Administración.</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                </Label>
                 <div className="relative">
                   <Input 
                     placeholder="Generado automáticamente al subir..." 

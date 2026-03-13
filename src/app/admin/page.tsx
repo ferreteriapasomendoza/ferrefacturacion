@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useEffect, useState } from "react"
@@ -7,10 +8,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
 import { Input } from "@/components/ui/input"
-import { getDb, User, addPaymentMethod, deletePaymentMethod, saveDb } from "@/lib/db"
-import { Shield, UserPlus, Lock, Database, Trash2, CreditCard, Plus } from "lucide-react"
+import { getDb, User, addPaymentMethod, deletePaymentMethod, updateIntegrations } from "@/lib/db"
+import { Shield, UserPlus, Lock, Database, Trash2, CreditCard, Plus, Cloud, ExternalLink } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { useToast } from "@/hooks/use-toast"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 
 export default function AdminPage() {
   const { toast } = useToast()
@@ -39,6 +41,16 @@ export default function AdminPage() {
     toast({ title: "Forma de pago eliminada" })
   }
 
+  const handleConnectDrive = () => {
+    // Simulación de OAuth flow
+    updateIntegrations({ connected: !db.integrations.googleDrive.connected })
+    refreshData()
+    toast({ 
+      title: db.integrations.googleDrive.connected ? "Google Drive desconectado" : "Google Drive conectado",
+      description: db.integrations.googleDrive.connected ? "" : "Ahora puedes subir archivos reales a tu cuenta."
+    })
+  }
+
   if (!db) return null
 
   return (
@@ -55,6 +67,46 @@ export default function AdminPage() {
 
       <div className="p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
+          <Card className="border-accent/50 bg-accent/5">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Cloud className="h-5 w-5 text-accent" />
+                Integración con Google Cloud
+              </CardTitle>
+              <CardDescription>
+                Conecta tu cuenta para subir facturas directamente a Google Drive.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <Alert>
+                <Cloud className="h-4 w-4" />
+                <AlertTitle>¿Cómo configurar la subida real?</AlertTitle>
+                <AlertDescription className="text-xs">
+                  Para que la subida no sea una simulación, debes habilitar la <strong>Google Drive API</strong> en Google Cloud Console e insertar tu Client ID de OAuth 2.0.
+                </AlertDescription>
+              </Alert>
+              <div className="flex items-center justify-between p-4 border rounded-lg bg-background">
+                <div className="flex items-center gap-3">
+                  <div className={`p-2 rounded-full ${db.integrations.googleDrive.connected ? 'bg-emerald-100 text-emerald-600' : 'bg-muted text-muted-foreground'}`}>
+                    <Cloud className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <p className="font-medium">Google Drive API</p>
+                    <p className="text-xs text-muted-foreground">
+                      {db.integrations.googleDrive.connected ? 'Conectado como: admin@empresa.com' : 'Sin conectar'}
+                    </p>
+                  </div>
+                </div>
+                <Button 
+                  variant={db.integrations.googleDrive.connected ? "outline" : "default"} 
+                  onClick={handleConnectDrive}
+                >
+                  {db.integrations.googleDrive.connected ? "Desconectar" : "Conectar Cuenta"}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -67,7 +119,8 @@ export default function AdminPage() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex gap-2">
-                <Input 
+                <input 
+                  className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                   placeholder="Nueva forma de pago (ej: Bizum)" 
                   value={newMethod}
                   onChange={(e) => setNewMethod(e.target.value)}

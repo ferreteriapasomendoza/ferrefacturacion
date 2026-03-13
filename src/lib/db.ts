@@ -55,7 +55,14 @@ const INITIAL_DATA = {
     { id: 'u1', name: 'Administrador Principal', role: 'Admin' },
     { id: 'u2', name: 'Gestor Local A', role: 'User' }
   ],
-  paymentMethods: ['Efectivo', 'Transferencia', 'Echeq', 'Tarjeta de Crédito']
+  paymentMethods: ['Efectivo', 'Transferencia', 'Echeq', 'Tarjeta de Crédito'],
+  integrations: {
+    googleDrive: {
+      connected: false,
+      folderId: '',
+      clientId: ''
+    }
+  }
 };
 
 export const getDb = () => {
@@ -67,6 +74,12 @@ export const getDb = () => {
 export const saveDb = (data: any) => {
   if (typeof window === 'undefined') return;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+};
+
+export const updateIntegrations = (googleDrive: any) => {
+  const db = getDb();
+  db.integrations.googleDrive = { ...db.integrations.googleDrive, ...googleDrive };
+  saveDb(db);
 };
 
 export const addInvoice = (invoice: Omit<Invoice, 'id'>) => {
