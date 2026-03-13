@@ -68,7 +68,18 @@ const INITIAL_DATA = {
 export const getDb = () => {
   if (typeof window === 'undefined') return INITIAL_DATA;
   const data = localStorage.getItem(STORAGE_KEY);
-  return data ? JSON.parse(data) : INITIAL_DATA;
+  if (!data) return INITIAL_DATA;
+  
+  const parsed = JSON.parse(data);
+  // Ensure we have all necessary top-level keys and merge integrations
+  return {
+    ...INITIAL_DATA,
+    ...parsed,
+    integrations: {
+      ...INITIAL_DATA.integrations,
+      ...(parsed.integrations || {})
+    }
+  };
 };
 
 export const saveDb = (data: any) => {

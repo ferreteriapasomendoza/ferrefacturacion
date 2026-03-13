@@ -42,16 +42,18 @@ export default function AdminPage() {
   }
 
   const handleConnectDrive = () => {
-    // Simulación de OAuth flow
-    updateIntegrations({ connected: !db.integrations.googleDrive.connected })
+    const isConnected = !!db?.integrations?.googleDrive?.connected
+    updateIntegrations({ connected: !isConnected })
     refreshData()
     toast({ 
-      title: db.integrations.googleDrive.connected ? "Google Drive desconectado" : "Google Drive conectado",
-      description: db.integrations.googleDrive.connected ? "" : "Ahora puedes subir archivos reales a tu cuenta."
+      title: !isConnected ? "Google Drive conectado" : "Google Drive desconectado",
+      description: !isConnected ? "Ahora puedes subir archivos reales a tu cuenta." : ""
     })
   }
 
   if (!db) return null
+
+  const isDriveConnected = !!db?.integrations?.googleDrive?.connected
 
   return (
     <SidebarInset>
@@ -87,21 +89,21 @@ export default function AdminPage() {
               </Alert>
               <div className="flex items-center justify-between p-4 border rounded-lg bg-background">
                 <div className="flex items-center gap-3">
-                  <div className={`p-2 rounded-full ${db.integrations.googleDrive.connected ? 'bg-emerald-100 text-emerald-600' : 'bg-muted text-muted-foreground'}`}>
+                  <div className={`p-2 rounded-full ${isDriveConnected ? 'bg-emerald-100 text-emerald-600' : 'bg-muted text-muted-foreground'}`}>
                     <Cloud className="h-5 w-5" />
                   </div>
                   <div>
                     <p className="font-medium">Google Drive API</p>
                     <p className="text-xs text-muted-foreground">
-                      {db.integrations.googleDrive.connected ? 'Conectado como: admin@empresa.com' : 'Sin conectar'}
+                      {isDriveConnected ? 'Conectado como: admin@empresa.com' : 'Sin conectar'}
                     </p>
                   </div>
                 </div>
                 <Button 
-                  variant={db.integrations.googleDrive.connected ? "outline" : "default"} 
+                  variant={isDriveConnected ? "outline" : "default"} 
                   onClick={handleConnectDrive}
                 >
-                  {db.integrations.googleDrive.connected ? "Desconectar" : "Conectar Cuenta"}
+                  {isDriveConnected ? "Desconectar" : "Conectar Cuenta"}
                 </Button>
               </div>
             </CardContent>
