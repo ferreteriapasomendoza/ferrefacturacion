@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
 import { getDb, Supplier, addSupplier, updateSupplier } from "@/lib/db"
-import { Plus, Edit, Truck, CreditCard, Percent, Save } from "lucide-react"
+import { Plus, Edit, Truck, CreditCard, Percent, Save, Trash2, Phone } from "lucide-react"
 import { 
   Dialog, 
   DialogContent, 
@@ -18,6 +18,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { useToast } from "@/hooks/use-toast"
+import { Badge } from "@/components/ui/badge"
 
 export default function SuppliersPage() {
   const { toast } = useToast()
@@ -28,6 +29,7 @@ export default function SuppliersPage() {
   const [formData, setFormData] = useState({
     name: '',
     contact: '',
+    phones: [''],
     paymentTerms: '',
     discount: 0,
     bankDetails: ''
@@ -47,6 +49,7 @@ export default function SuppliersPage() {
       setFormData({
         name: supplier.name,
         contact: supplier.contact,
+        phones: supplier.phones && supplier.phones.length > 0 ? [...supplier.phones] : [''],
         paymentTerms: supplier.paymentTerms,
         discount: supplier.discount,
         bankDetails: supplier.bankDetails
@@ -56,6 +59,7 @@ export default function SuppliersPage() {
       setFormData({
         name: '',
         contact: '',
+        phones: [''],
         paymentTerms: '',
         discount: 0,
         bankDetails: ''
@@ -70,16 +74,38 @@ export default function SuppliersPage() {
       return
     }
 
+    // Filter out empty phone strings
+    const cleanedPhones = formData.phones.filter(p => p.trim() !== '')
+
     if (editingSupplier) {
-      updateSupplier({ ...formData, id: editingSupplier.id })
+      updateSupplier({ ...formData, phones: cleanedPhones, id: editingSupplier.id })
       toast({ title: "Proveedor actualizado", description: "Los cambios han sido guardados." })
     } else {
-      addSupplier(formData)
+      addSupplier({ ...formData, phones: cleanedPhones })
       toast({ title: "Proveedor creado", description: "El nuevo proveedor ha sido registrado." })
     }
 
     setIsDialogOpen(false)
     refreshData()
+  }
+
+  const addPhoneField = () => {
+    setFormData({ ...formData, phones: [...formData.phones, ''] })
+  }
+
+  const updatePhoneField = (index: number, value: string) => {
+    const newPhones = [...formData.phones]
+    newPhones[index] = value
+    setFormData({ ...formData, phones: newPhones })
+  }
+
+  const removePhoneField = (index: number) => {
+    if (formData.phones.length > 1) {
+      const newPhones = formData.phones.filter((_, i) => i !== index)
+      setFormData({ ...formData, phones: newPhones })
+    } else {
+      setFormData({ ...formData, phones: [''] })
+    }
   }
 
   if (!db) return null
@@ -142,7 +168,7 @@ export default function SuppliersPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Nombre</TableHead>
-                <TableHead>Contacto</TableHead>
+                <TableHead>Contacto / Teléfonos</TableHead>
                 <TableHead>Condiciones</TableHead>
                 <TableHead>Descuento</TableHead>
                 <TableHead>Datos Bancarios</TableHead>
@@ -153,7 +179,18 @@ export default function SuppliersPage() {
               {db.suppliers.map((s: Supplier) => (
                 <TableRow key={s.id}>
                   <TableCell className="font-medium">{s.name}</TableCell>
-                  <TableCell>{s.contact}</TableCell>
+                  <TableCell>
+                    <div className="flex flex-col gap-1">
+                      <span className="text-sm">{s.contact}</span>
+                      <div className="flex flex-wrap gap-1">
+                        {s.phones?.map((p, i) => (
+                          <Badge key={i} variant="secondary" className="text-[10px] h-5">
+                            <Phone className="h-3 w-3 mr-1" /> {p}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                  </TableCell>
                   <TableCell>{s.paymentTerms}</TableCell>
                   <TableCell>{s.discount}%</TableCell>
                   <TableCell className="font-mono text-xs">{s.bankDetails}</TableCell>
@@ -188,13 +225,45 @@ export default function SuppliersPage() {
               />
             </div>
             <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="contact" className="text-right">Contacto</Label>
+              <Label htmlFor="contact" className="text-right">Email Contacto</Label>
               <Input 
                 id="contact" 
                 value={formData.contact}
                 onChange={(e) => setFormData({...formData, contact: e.target.value})}
                 className="col-span-3" 
               />
+            </div>
+            <div className="grid grid-cols-4 items-start gap-4">
+              <Label className="text-right pt-2">Teléfonos</Label>
+              <div className="col-span-3 space-y-2">
+                {formData.phones.map((phone, index) => (
+                  <div key={index} className="flex gap-2">
+                    <Input 
+                      value={phone}
+                      onChange={(e) => updatePhoneField(index, e.target.value)}
+                      placeholder="Ej: 600123456"
+                    />
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      type="button"
+                      onClick={() => removePhoneField(index)}
+                      className="text-destructive hover:bg-destructive/10"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ))}
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  type="button"
+                  onClick={addPhoneField}
+                  className="w-full border-dashed"
+                >
+                  <Plus className="h-3 w-3 mr-2" /> Añadir otro teléfono
+                </Button>
+              </div>
             </div>
             <div className="grid grid-cols-4 items-center gap-4">
               <Label htmlFor="terms" className="text-right">Condiciones</Label>
