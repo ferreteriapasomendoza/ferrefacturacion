@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { getDb, Invoice, Supplier, Customer, updateInvoice, deleteInvoice } from "@/lib/db"
-import { ExternalLink, Search, Filter, Plus, Calendar as CalendarIcon, Edit, Trash2, Save } from "lucide-react"
+import { ExternalLink, Search, Filter, Plus, Calendar as CalendarIcon, Edit, Trash2, Save, Upload, Loader2, Link as LinkIcon } from "lucide-react"
 import Link from "next/link"
 import { Badge } from "@/components/ui/badge"
 import { useToast } from "@/hooks/use-toast"
@@ -24,6 +24,7 @@ import { Label } from "@/components/ui/label"
 export default function InvoicesPage() {
   const { toast } = useToast()
   const [db, setDb] = useState<any>(null)
+  const [isUploading, setIsUploading] = useState(false)
   const [filters, setFilters] = useState({
     search: '',
     location: 'all',
@@ -45,6 +46,32 @@ export default function InvoicesPage() {
   const handleOpenEdit = (invoice: Invoice) => {
     setEditFormData({ ...invoice })
     setIsEditDialogOpen(true)
+  }
+
+  const handleFileUploadEdit = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    setIsUploading(true)
+    
+    // Simulamos la subida a Google Drive
+    setTimeout(() => {
+      const simulatedDriveUrl = `https://drive.google.com/file/d/simulated-${Math.random().toString(36).substring(7)}/view`
+      
+      setEditFormData(prev => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          driveUrl: simulatedDriveUrl
+        }
+      })
+
+      toast({
+        title: "Documento actualizado",
+        description: "El nuevo archivo se ha cargado en Google Drive."
+      })
+      setIsUploading(false)
+    }, 1500)
   }
 
   const handleSaveEdit = () => {
@@ -215,7 +242,7 @@ export default function InvoicesPage() {
       </div>
 
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent className="sm:max-w-[550px]">
           <DialogHeader>
             <DialogTitle>Editar Factura</DialogTitle>
             <DialogDescription>Modifica los detalles de la factura seleccionada.</DialogDescription>
@@ -285,6 +312,39 @@ export default function InvoicesPage() {
                       <SelectItem value="Local B">Local B</SelectItem>
                     </SelectContent>
                   </Select>
+                </div>
+              </div>
+              <div className="grid grid-cols-4 items-start gap-4">
+                <Label className="text-right pt-2">Factura (PDF/Imagen)</Label>
+                <div className="col-span-3 space-y-2">
+                  <div className="flex gap-2">
+                    <Input 
+                      value={editFormData.driveUrl} 
+                      onChange={(e) => setEditFormData({...editFormData, driveUrl: e.target.value})}
+                      placeholder="Enlace de Drive"
+                      className="flex-1"
+                    />
+                    <Input 
+                      type="file" 
+                      id="edit-file-upload" 
+                      className="hidden" 
+                      onChange={handleFileUploadEdit}
+                      disabled={isUploading}
+                    />
+                    <Button 
+                      variant="outline" 
+                      size="icon" 
+                      asChild
+                      className="shrink-0"
+                    >
+                      <label htmlFor="edit-file-upload" className="cursor-pointer">
+                        {isUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+                      </label>
+                    </Button>
+                  </div>
+                  <p className="text-[10px] text-muted-foreground italic">
+                    Puedes pegar el enlace directamente o subir un nuevo archivo para generar uno automáticamente.
+                  </p>
                 </div>
               </div>
             </div>
