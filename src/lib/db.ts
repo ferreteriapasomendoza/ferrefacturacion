@@ -90,3 +90,9 @@ export const addSupplier = (supplier: Omit<Supplier, 'id'>) => {
   saveDb(db);
   return newSupplier;
 };
+
+export const updateSupplier = (supplier: Supplier) => {
+  const db = getDb();
+  db.suppliers = db.suppliers.map((s: Supplier) => s.id === supplier.id ? supplier : s);
+  saveDb(db);
+};
