@@ -4,6 +4,7 @@ export interface Supplier {
   contact: string;
   phones: string[];
   paymentTerms: string;
+  paymentMethod?: string;
   discount: number;
   bankDetails: string;
   alias?: string;
@@ -41,8 +42,8 @@ const STORAGE_KEY = 'BaseDeDatos_JSON';
 
 const INITIAL_DATA = {
   suppliers: [
-    { id: 's1', name: 'Global Tech S.A.', contact: 'juan@globaltech.com', phones: ['912345678'], paymentTerms: '30 días', discount: 5, bankDetails: 'Banco BBVA', alias: 'GLOBAL.TECH.BBVA', cbu: '0170001222000012345678' },
-    { id: 's2', name: 'Suministros Industriales', contact: 'ventas@suministros.com', phones: ['934567890', '600111222'], paymentTerms: '15 días', discount: 2, bankDetails: 'Banco Santander', alias: 'SUMI.IND.SANT', cbu: '0720001188000098765432' }
+    { id: 's1', name: 'Global Tech S.A.', contact: 'juan@globaltech.com', phones: ['912345678'], paymentTerms: '30 días', paymentMethod: 'Transferencia', discount: 5, bankDetails: 'Banco BBVA', alias: 'GLOBAL.TECH.BBVA', cbu: '0170001222000012345678' },
+    { id: 's2', name: 'Suministros Industriales', contact: 'ventas@suministros.com', phones: ['934567890', '600111222'], paymentTerms: '15 días', paymentMethod: 'Echeq', discount: 2, bankDetails: 'Banco Santander', alias: 'SUMI.IND.SANT', cbu: '0720001188000098765432' }
   ],
   customers: [
     { id: 'c1', name: 'Restaurante El Faro', contact: 'contacto@elfaro.com' },
@@ -52,7 +53,8 @@ const INITIAL_DATA = {
   users: [
     { id: 'u1', name: 'Administrador Principal', role: 'Admin' },
     { id: 'u2', name: 'Gestor Local A', role: 'User' }
-  ]
+  ],
+  paymentMethods: ['Efectivo', 'Transferencia', 'Echeq', 'Tarjeta de Crédito']
 };
 
 export const getDb = () => {
@@ -97,5 +99,19 @@ export const addSupplier = (supplier: Omit<Supplier, 'id'>) => {
 export const updateSupplier = (supplier: Supplier) => {
   const db = getDb();
   db.suppliers = db.suppliers.map((s: Supplier) => s.id === supplier.id ? supplier : s);
+  saveDb(db);
+};
+
+export const addPaymentMethod = (method: string) => {
+  const db = getDb();
+  if (!db.paymentMethods.includes(method)) {
+    db.paymentMethods.push(method);
+    saveDb(db);
+  }
+};
+
+export const deletePaymentMethod = (method: string) => {
+  const db = getDb();
+  db.paymentMethods = db.paymentMethods.filter((m: string) => m !== method);
   saveDb(db);
 };

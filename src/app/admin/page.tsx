@@ -6,16 +6,38 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
-import { getDb, User } from "@/lib/db"
-import { Shield, UserPlus, Lock, Database, Trash2 } from "lucide-react"
+import { Input } from "@/components/ui/input"
+import { getDb, User, addPaymentMethod, deletePaymentMethod, saveDb } from "@/lib/db"
+import { Shield, UserPlus, Lock, Database, Trash2, CreditCard, Plus } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
+import { useToast } from "@/hooks/use-toast"
 
 export default function AdminPage() {
+  const { toast } = useToast()
   const [db, setDb] = useState<any>(null)
+  const [newMethod, setNewMethod] = useState('')
 
   useEffect(() => {
-    setDb(getDb())
+    refreshData()
   }, [])
+
+  const refreshData = () => {
+    setDb(getDb())
+  }
+
+  const handleAddMethod = () => {
+    if (!newMethod.trim()) return
+    addPaymentMethod(newMethod.trim())
+    setNewMethod('')
+    refreshData()
+    toast({ title: "Forma de pago añadida" })
+  }
+
+  const handleDeleteMethod = (method: string) => {
+    deletePaymentMethod(method)
+    refreshData()
+    toast({ title: "Forma de pago eliminada" })
+  }
 
   if (!db) return null
 
@@ -33,6 +55,46 @@ export default function AdminPage() {
 
       <div className="p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <CreditCard className="h-5 w-5 text-primary" />
+                Gestión de Formas de Pago
+              </CardTitle>
+              <CardDescription>
+                Define los métodos de pago disponibles para los proveedores.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex gap-2">
+                <Input 
+                  placeholder="Nueva forma de pago (ej: Bizum)" 
+                  value={newMethod}
+                  onChange={(e) => setNewMethod(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleAddMethod()}
+                />
+                <Button onClick={handleAddMethod}>
+                  <Plus className="h-4 w-4 mr-2" /> Añadir
+                </Button>
+              </div>
+              <div className="flex flex-wrap gap-2 pt-2">
+                {db.paymentMethods?.map((m: string) => (
+                  <Badge key={m} variant="secondary" className="pl-3 pr-1 py-1 flex items-center gap-2 text-sm">
+                    {m}
+                    <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      className="h-6 w-6 rounded-full hover:bg-destructive hover:text-white"
+                      onClick={() => handleDeleteMethod(m)}
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </Button>
+                  </Badge>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -76,7 +138,9 @@ export default function AdminPage() {
               </Table>
             </CardContent>
           </Card>
+        </div>
 
+        <div className="space-y-6">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -101,9 +165,7 @@ export default function AdminPage() {
               </div>
             </CardContent>
           </Card>
-        </div>
-
-        <div className="space-y-6">
+          
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -121,25 +183,6 @@ export default function AdminPage() {
               <Button variant="destructive" className="w-full justify-start">
                 Borrar historial de pagos
               </Button>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Configuración Regional</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-2">
-                <label className="text-sm">Moneda Principal</label>
-                <Badge className="ml-2">Euro (€)</Badge>
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm">Locales Definidos</label>
-                <div className="flex gap-2 flex-wrap">
-                  <Badge variant="outline">Local A</Badge>
-                  <Badge variant="outline">Local B</Badge>
-                </div>
-              </div>
             </CardContent>
           </Card>
         </div>

@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
 import { getDb, Supplier, addSupplier, updateSupplier } from "@/lib/db"
-import { Plus, Edit, Truck, CreditCard, Percent, Save, Trash2, Phone, Hash, AtSign } from "lucide-react"
+import { Plus, Edit, Truck, CreditCard, Percent, Save, Trash2, Phone, Hash, AtSign, Wallet } from "lucide-react"
 import { 
   Dialog, 
   DialogContent, 
@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useToast } from "@/hooks/use-toast"
 import { Badge } from "@/components/ui/badge"
 
@@ -31,6 +32,7 @@ export default function SuppliersPage() {
     contact: '',
     phones: [''],
     paymentTerms: '',
+    paymentMethod: '',
     discount: 0,
     bankDetails: '',
     alias: '',
@@ -53,6 +55,7 @@ export default function SuppliersPage() {
         contact: supplier.contact,
         phones: supplier.phones && supplier.phones.length > 0 ? [...supplier.phones] : [''],
         paymentTerms: supplier.paymentTerms,
+        paymentMethod: supplier.paymentMethod || '',
         discount: supplier.discount,
         bankDetails: supplier.bankDetails,
         alias: supplier.alias || '',
@@ -65,6 +68,7 @@ export default function SuppliersPage() {
         contact: '',
         phones: [''],
         paymentTerms: '',
+        paymentMethod: '',
         discount: 0,
         bankDetails: '',
         alias: '',
@@ -85,7 +89,6 @@ export default function SuppliersPage() {
       return
     }
 
-    // Filter out empty phone strings
     const cleanedPhones = formData.phones.filter(p => p.trim() !== '')
 
     if (editingSupplier) {
@@ -164,12 +167,12 @@ export default function SuppliersPage() {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium flex items-center gap-2">
-                <CreditCard className="h-4 w-4 text-emerald-500" />
-                Plazos de Pago
+                <Wallet className="h-4 w-4 text-emerald-500" />
+                Formas de Pago
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">Varios</div>
+              <div className="text-2xl font-bold">{db.paymentMethods?.length || 0} registradas</div>
             </CardContent>
           </Card>
         </div>
@@ -181,7 +184,7 @@ export default function SuppliersPage() {
                 <TableHead>Nombre</TableHead>
                 <TableHead>Contacto / Teléfonos</TableHead>
                 <TableHead>Finanzas (Alias / CBU)</TableHead>
-                <TableHead>Condiciones</TableHead>
+                <TableHead>Forma de Pago / Plazos</TableHead>
                 <TableHead>Descuento</TableHead>
                 <TableHead className="text-right">Acciones</TableHead>
               </TableRow>
@@ -217,7 +220,14 @@ export default function SuppliersPage() {
                       <span className="text-muted-foreground italic">{s.bankDetails}</span>
                     </div>
                   </TableCell>
-                  <TableCell>{s.paymentTerms}</TableCell>
+                  <TableCell>
+                    <div className="flex flex-col gap-1">
+                      <Badge variant="outline" className="w-fit border-emerald-200 text-emerald-700 bg-emerald-50">
+                        {s.paymentMethod || 'No definida'}
+                      </Badge>
+                      <span className="text-xs text-muted-foreground">{s.paymentTerms}</span>
+                    </div>
+                  </TableCell>
                   <TableCell>{s.discount}%</TableCell>
                   <TableCell className="text-right">
                     <Button variant="ghost" size="icon" onClick={() => handleOpenDialog(s)}>
@@ -330,6 +340,21 @@ export default function SuppliersPage() {
 
             <div className="border-t pt-4 mt-2">
               <h4 className="text-sm font-semibold mb-4 text-primary">Condiciones Comerciales</h4>
+              <div className="grid grid-cols-4 items-center gap-4 mb-4">
+                <Label htmlFor="method" className="text-right">Forma de Pago</Label>
+                <div className="col-span-3">
+                  <Select value={formData.paymentMethod} onValueChange={(v) => setFormData({...formData, paymentMethod: v})}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Seleccionar forma de pago" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {db.paymentMethods?.map((m: string) => (
+                        <SelectItem key={m} value={m}>{m}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
               <div className="grid grid-cols-4 items-center gap-4 mb-4">
                 <Label htmlFor="terms" className="text-right">Plazos</Label>
                 <Input 
