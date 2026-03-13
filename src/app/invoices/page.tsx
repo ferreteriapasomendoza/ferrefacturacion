@@ -105,6 +105,14 @@ export default function InvoicesPage() {
     return matchesSearch && matchesLocation && matchesStatus
   })
 
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat('es-AR', {
+      style: 'currency',
+      currency: 'ARS',
+      currencyDisplay: 'symbol'
+    }).format(amount);
+  };
+
   return (
     <SidebarInset>
       <header className="flex h-16 shrink-0 items-center justify-between gap-2 px-6 border-b bg-card">
@@ -193,7 +201,7 @@ export default function InvoicesPage() {
                     <TableCell>
                       <Badge variant="outline">{inv.location}</Badge>
                     </TableCell>
-                    <TableCell>{inv.amount.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}</TableCell>
+                    <TableCell>{formatCurrency(inv.amount)}</TableCell>
                     <TableCell>
                       <Badge className={
                         inv.status === 'Pagado' ? 'bg-emerald-100 text-emerald-700' : 
@@ -269,7 +277,7 @@ export default function InvoicesPage() {
                 />
               </div>
               <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="inv-amount" className="text-right">Importe (€)</Label>
+                <Label htmlFor="inv-amount" className="text-right">Importe ($)</Label>
                 <Input 
                   id="inv-amount" 
                   type="number"

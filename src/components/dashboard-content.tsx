@@ -43,6 +43,14 @@ export function DashboardContent() {
     { name: 'Pendiente', value: pendingAmount, color: '#f59e0b' },
   ]
 
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat('es-AR', {
+      style: 'currency',
+      currency: 'ARS',
+      currencyDisplay: 'symbol'
+    }).format(amount);
+  };
+
   return (
     <SidebarInset>
       <header className="flex h-16 shrink-0 items-center gap-2 px-4 border-b bg-card">
@@ -59,7 +67,7 @@ export function DashboardContent() {
               <TrendingUp className="h-4 w-4 text-primary" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{totalAmount.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}</div>
+              <div className="text-2xl font-bold">{formatCurrency(totalAmount)}</div>
               <p className="text-xs text-muted-foreground">Total acumulado en facturas</p>
             </CardContent>
           </Card>
@@ -69,7 +77,7 @@ export function DashboardContent() {
               <CheckCircle className="h-4 w-4 text-emerald-500" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{paidAmount.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}</div>
+              <div className="text-2xl font-bold">{formatCurrency(paidAmount)}</div>
               <p className="text-xs text-emerald-600">Cobros/Pagos confirmados</p>
             </CardContent>
           </Card>
@@ -79,7 +87,7 @@ export function DashboardContent() {
               <AlertCircle className="h-4 w-4 text-amber-500" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{pendingAmount.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}</div>
+              <div className="text-2xl font-bold">{formatCurrency(pendingAmount)}</div>
               <p className="text-xs text-amber-600">Pendiente de regularización</p>
             </CardContent>
           </Card>
@@ -107,7 +115,7 @@ export function DashboardContent() {
                   <XAxis dataKey="name" />
                   <YAxis />
                   <Tooltip 
-                    formatter={(value) => value.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })}
+                    formatter={(value: number) => formatCurrency(value)}
                   />
                   <Bar dataKey="total" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
                 </BarChart>
@@ -135,7 +143,7 @@ export function DashboardContent() {
                       <Cell key={`cell-${index}`} fill={entry.color} />
                     ))}
                   </Pie>
-                  <Tooltip formatter={(value) => value.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' })} />
+                  <Tooltip formatter={(value: number) => formatCurrency(value)} />
                 </PieChart>
               </ResponsiveContainer>
               <div className="flex flex-col gap-2 ml-4">
