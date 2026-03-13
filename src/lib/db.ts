@@ -1,0 +1,92 @@
+export interface Supplier {
+  id: string;
+  name: string;
+  contact: string;
+  paymentTerms: string;
+  discount: number;
+  bankDetails: string;
+}
+
+export interface Customer {
+  id: string;
+  name: string;
+  contact: string;
+}
+
+export interface Invoice {
+  id: string;
+  invoiceNumber: string;
+  date: string;
+  amount: number;
+  supplierId: string;
+  customerId: string;
+  location: 'Local A' | 'Local B';
+  driveUrl: string;
+  paymentUrl?: string;
+  receiptUrl?: string;
+  status: 'Pendiente' | 'Pagado' | 'Vencido';
+  userId: string;
+}
+
+export interface User {
+  id: string;
+  name: string;
+  role: 'Admin' | 'User';
+}
+
+const STORAGE_KEY = 'BaseDeDatos_JSON';
+
+const INITIAL_DATA = {
+  suppliers: [
+    { id: 's1', name: 'Global Tech S.A.', contact: 'juan@globaltech.com', paymentTerms: '30 días', discount: 5, bankDetails: 'ES12 3456 7890 1234' },
+    { id: 's2', name: 'Suministros Industriales', contact: 'ventas@suministros.com', paymentTerms: '15 días', discount: 2, bankDetails: 'ES98 7654 3210 9876' }
+  ],
+  customers: [
+    { id: 'c1', name: 'Restaurante El Faro', contact: 'contacto@elfaro.com' },
+    { id: 'c2', name: 'Hotel Central', contact: 'info@hotelcentral.es' }
+  ],
+  invoices: [],
+  users: [
+    { id: 'u1', name: 'Administrador Principal', role: 'Admin' },
+    { id: 'u2', name: 'Gestor Local A', role: 'User' }
+  ]
+};
+
+export const getDb = () => {
+  if (typeof window === 'undefined') return INITIAL_DATA;
+  const data = localStorage.getItem(STORAGE_KEY);
+  return data ? JSON.parse(data) : INITIAL_DATA;
+};
+
+export const saveDb = (data: any) => {
+  if (typeof window === 'undefined') return;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+};
+
+export const addInvoice = (invoice: Omit<Invoice, 'id'>) => {
+  const db = getDb();
+  const newInvoice = { ...invoice, id: Math.random().toString(36).substr(2, 9) };
+  db.invoices.push(newInvoice);
+  saveDb(db);
+  return newInvoice;
+};
+
+export const updateInvoice = (invoice: Invoice) => {
+  const db = getDb();
+  db.invoices = db.invoices.map((i: Invoice) => i.id === invoice.id ? invoice : i);
+  saveDb(db);
+};
+
+export const deleteInvoice = (id: string) => {
+  const db = getDb();
+  db.invoices = db.invoices.filter((i: Invoice) => i.id !== id);
+  saveDb(db);
+};
+
+export const addSupplier = (supplier: Omit<Supplier, 'id'>) => {
+  const db = getDb();
+  const newSupplier = { ...supplier, id: Math.random().toString(36).substr(2, 9) };
+  db.suppliers.push(newSupplier);
+  saveDb(db);
+  return newSupplier;
+};
