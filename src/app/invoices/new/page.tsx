@@ -8,9 +8,8 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { extractInvoiceData } from "@/ai/flows/extract-invoice-data-flow"
 import { getDb, addInvoice, Supplier, Customer } from "@/lib/db"
-import { Sparkles, Loader2, Save, ArrowLeft, Upload } from "lucide-react"
+import { Loader2, Save, ArrowLeft, Upload, Link as LinkIcon } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import Link from "next/link"
 
@@ -18,7 +17,7 @@ export default function NewInvoicePage() {
   const router = useRouter()
   const { toast } = useToast()
   const [db, setDb] = useState<any>(null)
-  const [loadingAi, setLoadingAi] = useState(false)
+  const [isUploading, setIsUploading] = useState(false)
   
   const [formData, setFormData] = useState({
     invoiceNumber: '',
@@ -39,43 +38,23 @@ export default function NewInvoicePage() {
     const file = e.target.files?.[0]
     if (!file) return
 
-    setLoadingAi(true)
-    try {
-      const reader = new FileReader()
-      reader.onloadend = async () => {
-        const base64String = reader.result as string
-        const aiResult = await extractInvoiceData({ invoiceDataUri: base64String })
-        
-        // Try to match supplier
-        const matchedSupplier = db.suppliers.find((s: Supplier) => 
-          s.name.toLowerCase().includes(aiResult.supplierName.toLowerCase()) ||
-          aiResult.supplierName.toLowerCase().includes(s.name.toLowerCase())
-        )
+    setIsUploading(true)
+    
+    // Simulamos la subida a Google Drive
+    setTimeout(() => {
+      const simulatedDriveUrl = `https://drive.google.com/file/d/simulated-${Math.random().toString(36).substring(7)}/view`
+      
+      setFormData(prev => ({
+        ...prev,
+        driveUrl: simulatedDriveUrl
+      }))
 
-        setFormData(prev => ({
-          ...prev,
-          invoiceNumber: aiResult.invoiceNumber,
-          date: aiResult.invoiceDate,
-          amount: aiResult.totalAmount,
-          supplierId: matchedSupplier?.id || prev.supplierId
-        }))
-
-        toast({
-          title: "Extracción completada",
-          description: "La IA ha procesado el documento correctamente."
-        })
-        setLoadingAi(false)
-      }
-      reader.readAsDataURL(file)
-    } catch (error) {
-      console.error(error)
       toast({
-        variant: "destructive",
-        title: "Error de IA",
-        description: "No se pudo procesar la factura automáticamente."
+        title: "Archivo subido",
+        description: "El documento se ha cargado en Google Drive. Por favor, completa los detalles de la factura."
       })
-      setLoadingAi(false)
-    }
+      setIsUploading(false)
+    }, 1500)
   }
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -87,7 +66,7 @@ export default function NewInvoicePage() {
     
     addInvoice({
       ...formData,
-      userId: db.users[0].id // Simulated active user
+      userId: db?.users?.[0]?.id || 'u1'
     })
 
     toast({ title: "Guardado", description: "La factura ha sido registrada exitosamente." })
@@ -104,18 +83,19 @@ export default function NewInvoicePage() {
             <ArrowLeft className="h-4 w-4" />
           </Link>
         </Button>
-        <h1 className="text-xl font-semibold text-primary">Nueva Factura</h1>
+        <SidebarTrigger />
+        <h1 className="text-xl font-semibold text-primary ml-2">Nueva Factura</h1>
       </header>
 
       <div className="p-6 max-w-4xl mx-auto space-y-6">
-        <Card className="border-accent/20 bg-accent/5">
+        <Card className="border-primary/20 bg-primary/5">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Sparkles className="h-5 w-5 text-accent" />
-              Asistente IA de Extracción
+              <Upload className="h-5 w-5 text-primary" />
+              Subida a Google Drive
             </CardTitle>
             <CardDescription>
-              Sube una imagen o PDF de la factura para rellenar los campos automáticamente.
+              Selecciona el archivo de la factura para almacenarlo en Drive y obtener el enlace automáticamente.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -124,23 +104,23 @@ export default function NewInvoicePage() {
                 type="file" 
                 accept="image/*,application/pdf" 
                 className="hidden" 
-                id="ai-upload"
+                id="drive-upload"
                 onChange={handleFileUpload}
-                disabled={loadingAi}
+                disabled={isUploading}
               />
               <Label 
-                htmlFor="ai-upload" 
-                className="flex flex-1 items-center justify-center p-8 border-2 border-dashed border-accent/40 rounded-lg cursor-pointer hover:bg-accent/10 transition-colors"
+                htmlFor="drive-upload" 
+                className="flex flex-1 items-center justify-center p-8 border-2 border-dashed border-primary/40 rounded-lg cursor-pointer hover:bg-primary/10 transition-colors"
               >
-                {loadingAi ? (
+                {isUploading ? (
                   <div className="flex flex-col items-center gap-2">
-                    <Loader2 className="h-8 w-8 animate-spin text-accent" />
-                    <span>Analizando documento con IA...</span>
+                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                    <span>Subiendo a Google Drive...</span>
                   </div>
                 ) : (
                   <div className="flex flex-col items-center gap-2">
-                    <Upload className="h-8 w-8 text-accent" />
-                    <span className="font-medium text-accent">Haz clic para subir documento</span>
+                    <Upload className="h-8 w-8 text-primary" />
+                    <span className="font-medium text-primary">Haz clic para subir documento</span>
                     <span className="text-xs text-muted-foreground">Soporta PNG, JPG, PDF</span>
                   </div>
                 )}
@@ -153,11 +133,13 @@ export default function NewInvoicePage() {
           <Card>
             <CardHeader>
               <CardTitle>Detalles de la Factura</CardTitle>
+              <CardDescription>Completa los campos tras la subida del archivo.</CardDescription>
             </CardHeader>
             <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <Label>Número de Factura</Label>
                 <Input 
+                  placeholder="Ej: FAC-2024-001"
                   value={formData.invoiceNumber}
                   onChange={(e) => setFormData({...formData, invoiceNumber: e.target.value})}
                   required 
@@ -177,8 +159,9 @@ export default function NewInvoicePage() {
                 <Input 
                   type="number" 
                   step="0.01"
+                  placeholder="0.00"
                   value={formData.amount}
-                  onChange={(e) => setFormData({...formData, amount: parseFloat(e.target.value)})}
+                  onChange={(e) => setFormData({...formData, amount: parseFloat(e.target.value) || 0})}
                   required 
                 />
               </div>
@@ -234,12 +217,16 @@ export default function NewInvoicePage() {
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label>Enlace Google Drive (Documento)</Label>
-                <Input 
-                  placeholder="https://drive.google.com/..." 
-                  value={formData.driveUrl}
-                  onChange={(e) => setFormData({...formData, driveUrl: e.target.value})}
-                />
+                <Label>Enlace Google Drive</Label>
+                <div className="relative">
+                  <Input 
+                    placeholder="Generado automáticamente al subir..." 
+                    value={formData.driveUrl}
+                    onChange={(e) => setFormData({...formData, driveUrl: e.target.value})}
+                    className="pr-10"
+                  />
+                  <LinkIcon className="absolute right-3 top-2.5 h-4 w-4 text-muted-foreground" />
+                </div>
               </div>
             </CardContent>
           </Card>
