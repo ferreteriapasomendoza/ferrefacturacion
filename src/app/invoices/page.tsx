@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { getDb, Invoice, Supplier, Customer, updateInvoice, deleteInvoice } from "@/lib/db"
-import { ExternalLink, Search, Filter, Plus, Calendar as CalendarIcon, Edit, Trash2, Save, Upload, Loader2, Link as LinkIcon } from "lucide-react"
+import { ExternalLink, Search, Filter, Plus, Calendar as CalendarIcon, Edit, Trash2, Save, Upload, Loader2, Link as LinkIcon, FileSearch } from "lucide-react"
 import Link from "next/link"
 import { Badge } from "@/components/ui/badge"
 import { useToast } from "@/hooks/use-toast"
@@ -186,7 +186,7 @@ export default function InvoicesPage() {
                 <TableHead>Local</TableHead>
                 <TableHead>Importe</TableHead>
                 <TableHead>Estado</TableHead>
-                <TableHead>Drive</TableHead>
+                <TableHead>Documento</TableHead>
                 <TableHead className="text-right">Acciones</TableHead>
               </TableRow>
             </TableHeader>
@@ -212,17 +212,25 @@ export default function InvoicesPage() {
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      <div className="flex gap-2">
-                        {inv.driveUrl && (
-                          <a href={inv.driveUrl} target="_blank" rel="noopener noreferrer" title="Ver Factura">
-                            <ExternalLink className="h-4 w-4 text-primary" />
+                      {inv.driveUrl ? (
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          asChild 
+                          className="text-primary hover:text-primary/80 h-8 px-2 flex items-center gap-1"
+                        >
+                          <a href={inv.driveUrl} target="_blank" rel="noopener noreferrer">
+                            <FileSearch className="h-4 w-4" />
+                            <span>Ver Archivo</span>
                           </a>
-                        )}
-                      </div>
+                        </Button>
+                      ) : (
+                        <span className="text-muted-foreground text-xs italic">Sin archivo</span>
+                      )}
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex justify-end gap-2">
-                        <Button variant="ghost" size="icon" onClick={() => handleOpenEdit(inv)}>
+                        <Button variant="ghost" size="icon" onClick={() => handleOpenEdit(inv)} title="Editar">
                           <Edit className="h-4 w-4" />
                         </Button>
                         <Button 
@@ -230,6 +238,7 @@ export default function InvoicesPage() {
                           size="icon" 
                           className="text-destructive hover:bg-destructive/10"
                           onClick={() => handleDelete(inv.id)}
+                          title="Eliminar"
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
