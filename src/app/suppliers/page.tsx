@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
 import { getDb, Supplier, addSupplier, updateSupplier } from "@/lib/db"
-import { Plus, Edit, Truck, CreditCard, Percent, Save, Trash2, Phone } from "lucide-react"
+import { Plus, Edit, Truck, CreditCard, Percent, Save, Trash2, Phone, Hash, AtSign } from "lucide-react"
 import { 
   Dialog, 
   DialogContent, 
@@ -32,7 +32,9 @@ export default function SuppliersPage() {
     phones: [''],
     paymentTerms: '',
     discount: 0,
-    bankDetails: ''
+    bankDetails: '',
+    alias: '',
+    cbu: ''
   })
 
   useEffect(() => {
@@ -52,7 +54,9 @@ export default function SuppliersPage() {
         phones: supplier.phones && supplier.phones.length > 0 ? [...supplier.phones] : [''],
         paymentTerms: supplier.paymentTerms,
         discount: supplier.discount,
-        bankDetails: supplier.bankDetails
+        bankDetails: supplier.bankDetails,
+        alias: supplier.alias || '',
+        cbu: supplier.cbu || ''
       })
     } else {
       setEditingSupplier(null)
@@ -62,7 +66,9 @@ export default function SuppliersPage() {
         phones: [''],
         paymentTerms: '',
         discount: 0,
-        bankDetails: ''
+        bankDetails: '',
+        alias: '',
+        cbu: ''
       })
     }
     setIsDialogOpen(true)
@@ -71,6 +77,11 @@ export default function SuppliersPage() {
   const handleSave = () => {
     if (!formData.name) {
       toast({ variant: "destructive", title: "Error", description: "El nombre es obligatorio." })
+      return
+    }
+
+    if (formData.cbu && formData.cbu.length !== 22) {
+      toast({ variant: "destructive", title: "Error CBU", description: "El CBU debe contener exactamente 22 dígitos." })
       return
     }
 
@@ -169,9 +180,9 @@ export default function SuppliersPage() {
               <TableRow>
                 <TableHead>Nombre</TableHead>
                 <TableHead>Contacto / Teléfonos</TableHead>
+                <TableHead>Finanzas (Alias / CBU)</TableHead>
                 <TableHead>Condiciones</TableHead>
                 <TableHead>Descuento</TableHead>
-                <TableHead>Datos Bancarios</TableHead>
                 <TableHead className="text-right">Acciones</TableHead>
               </TableRow>
             </TableHeader>
@@ -191,9 +202,23 @@ export default function SuppliersPage() {
                       </div>
                     </div>
                   </TableCell>
+                  <TableCell>
+                    <div className="flex flex-col gap-1 text-xs">
+                      {s.alias && (
+                        <div className="flex items-center gap-1 text-muted-foreground">
+                          <AtSign className="h-3 w-3" /> {s.alias}
+                        </div>
+                      )}
+                      {s.cbu && (
+                        <div className="flex items-center gap-1 font-mono">
+                          <Hash className="h-3 w-3" /> {s.cbu}
+                        </div>
+                      )}
+                      <span className="text-muted-foreground italic">{s.bankDetails}</span>
+                    </div>
+                  </TableCell>
                   <TableCell>{s.paymentTerms}</TableCell>
                   <TableCell>{s.discount}%</TableCell>
-                  <TableCell className="font-mono text-xs">{s.bankDetails}</TableCell>
                   <TableCell className="text-right">
                     <Button variant="ghost" size="icon" onClick={() => handleOpenDialog(s)}>
                       <Edit className="h-4 w-4" />
@@ -207,7 +232,7 @@ export default function SuppliersPage() {
       </div>
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="sm:max-w-[500px]">
+        <DialogContent className="sm:max-w-[550px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editingSupplier ? 'Editar Proveedor' : 'Nuevo Proveedor'}</DialogTitle>
             <DialogDescription>
@@ -265,40 +290,72 @@ export default function SuppliersPage() {
                 </Button>
               </div>
             </div>
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="terms" className="text-right">Condiciones</Label>
-              <Input 
-                id="terms" 
-                placeholder="Ej: 30 días"
-                value={formData.paymentTerms}
-                onChange={(e) => setFormData({...formData, paymentTerms: e.target.value})}
-                className="col-span-3" 
-              />
+            
+            <div className="border-t pt-4 mt-2">
+              <h4 className="text-sm font-semibold mb-4 text-primary">Datos Bancarios</h4>
+              <div className="space-y-4">
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label htmlFor="bank" className="text-right">Banco</Label>
+                  <Input 
+                    id="bank" 
+                    placeholder="Ej: Banco BBVA"
+                    value={formData.bankDetails}
+                    onChange={(e) => setFormData({...formData, bankDetails: e.target.value})}
+                    className="col-span-3" 
+                  />
+                </div>
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label htmlFor="alias" className="text-right">Alias</Label>
+                  <Input 
+                    id="alias" 
+                    placeholder="Ej: MI.ALIAS.BANCO"
+                    value={formData.alias}
+                    onChange={(e) => setFormData({...formData, alias: e.target.value})}
+                    className="col-span-3" 
+                  />
+                </div>
+                <div className="grid grid-cols-4 items-center gap-4">
+                  <Label htmlFor="cbu" className="text-right">CBU (22 d.)</Label>
+                  <Input 
+                    id="cbu" 
+                    maxLength={22}
+                    placeholder="22 dígitos numéricos"
+                    value={formData.cbu}
+                    onChange={(e) => setFormData({...formData, cbu: e.target.value.replace(/\D/g, '')})}
+                    className="col-span-3 font-mono" 
+                  />
+                </div>
+              </div>
             </div>
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="discount" className="text-right">Descuento (%)</Label>
-              <Input 
-                id="discount" 
-                type="number"
-                value={formData.discount}
-                onChange={(e) => setFormData({...formData, discount: parseFloat(e.target.value) || 0})}
-                className="col-span-3" 
-              />
-            </div>
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="bank" className="text-right">Banco</Label>
-              <Input 
-                id="bank" 
-                value={formData.bankDetails}
-                onChange={(e) => setFormData({...formData, bankDetails: e.target.value})}
-                className="col-span-3" 
-              />
+
+            <div className="border-t pt-4 mt-2">
+              <h4 className="text-sm font-semibold mb-4 text-primary">Condiciones Comerciales</h4>
+              <div className="grid grid-cols-4 items-center gap-4 mb-4">
+                <Label htmlFor="terms" className="text-right">Plazos</Label>
+                <Input 
+                  id="terms" 
+                  placeholder="Ej: 30 días"
+                  value={formData.paymentTerms}
+                  onChange={(e) => setFormData({...formData, paymentTerms: e.target.value})}
+                  className="col-span-3" 
+                />
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="discount" className="text-right">Desc. (%)</Label>
+                <Input 
+                  id="discount" 
+                  type="number"
+                  value={formData.discount}
+                  onChange={(e) => setFormData({...formData, discount: parseFloat(e.target.value) || 0})}
+                  className="col-span-3" 
+                />
+              </div>
             </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsDialogOpen(false)}>Cancelar</Button>
             <Button onClick={handleSave} className="bg-primary">
-              <Save className="mr-2 h-4 w-4" /> Guardar
+              <Save className="mr-2 h-4 w-4" /> Guardar Proveedor
             </Button>
           </DialogFooter>
         </DialogContent>

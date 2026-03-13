@@ -6,6 +6,8 @@ export interface Supplier {
   paymentTerms: string;
   discount: number;
   bankDetails: string;
+  alias?: string;
+  cbu?: string;
 }
 
 export interface Customer {
@@ -39,8 +41,8 @@ const STORAGE_KEY = 'BaseDeDatos_JSON';
 
 const INITIAL_DATA = {
   suppliers: [
-    { id: 's1', name: 'Global Tech S.A.', contact: 'juan@globaltech.com', phones: ['912345678'], paymentTerms: '30 días', discount: 5, bankDetails: 'ES12 3456 7890 1234' },
-    { id: 's2', name: 'Suministros Industriales', contact: 'ventas@suministros.com', phones: ['934567890', '600111222'], paymentTerms: '15 días', discount: 2, bankDetails: 'ES98 7654 3210 9876' }
+    { id: 's1', name: 'Global Tech S.A.', contact: 'juan@globaltech.com', phones: ['912345678'], paymentTerms: '30 días', discount: 5, bankDetails: 'Banco BBVA', alias: 'GLOBAL.TECH.BBVA', cbu: '0170001222000012345678' },
+    { id: 's2', name: 'Suministros Industriales', contact: 'ventas@suministros.com', phones: ['934567890', '600111222'], paymentTerms: '15 días', discount: 2, bankDetails: 'Banco Santander', alias: 'SUMI.IND.SANT', cbu: '0720001188000098765432' }
   ],
   customers: [
     { id: 'c1', name: 'Restaurante El Faro', contact: 'contacto@elfaro.com' },
