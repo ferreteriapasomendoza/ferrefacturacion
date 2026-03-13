@@ -1,3 +1,4 @@
+
 export interface Supplier {
   id: string;
   name: string;
@@ -104,8 +105,10 @@ export const updateSupplier = (supplier: Supplier) => {
 
 export const deleteSupplier = (id: string) => {
   const db = getDb();
-  db.suppliers = db.suppliers.filter((s: Supplier) => s.id !== id);
-  saveDb(db);
+  if (db.suppliers) {
+    db.suppliers = db.suppliers.filter((s: any) => s.id !== id);
+    saveDb(db);
+  }
 };
 
 export const addPaymentMethod = (method: string) => {

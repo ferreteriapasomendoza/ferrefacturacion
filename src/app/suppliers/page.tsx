@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useEffect, useState } from "react"
@@ -15,6 +16,16 @@ import {
   DialogFooter,
   DialogDescription
 } from "@/components/ui/dialog"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -26,6 +37,7 @@ export default function SuppliersPage() {
   const [db, setDb] = useState<any>(null)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [editingSupplier, setEditingSupplier] = useState<Supplier | null>(null)
+  const [supplierToDelete, setSupplierToDelete] = useState<string | null>(null)
   
   const [formData, setFormData] = useState({
     name: '',
@@ -44,7 +56,8 @@ export default function SuppliersPage() {
   }, [])
 
   const refreshData = () => {
-    setDb(getDb())
+    const data = getDb()
+    setDb(data)
   }
 
   const handleOpenDialog = (supplier?: Supplier) => {
@@ -103,10 +116,11 @@ export default function SuppliersPage() {
     refreshData()
   }
 
-  const handleDelete = (id: string) => {
-    if (confirm('¿Estás seguro de que deseas eliminar este proveedor?')) {
-      deleteSupplier(id)
+  const confirmDelete = () => {
+    if (supplierToDelete) {
+      deleteSupplier(supplierToDelete)
       refreshData()
+      setSupplierToDelete(null)
       toast({ title: "Proveedor eliminado", description: "El registro ha sido borrado correctamente." })
     }
   }
@@ -246,7 +260,7 @@ export default function SuppliersPage() {
                         variant="ghost" 
                         size="icon" 
                         className="text-destructive hover:bg-destructive/10"
-                        onClick={() => handleDelete(s.id)}
+                        onClick={() => setSupplierToDelete(s.id)}
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
@@ -403,6 +417,23 @@ export default function SuppliersPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog open={!!supplierToDelete} onOpenChange={(open) => !open && setSupplierToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Esta acción eliminará permanentemente al proveedor y no se puede deshacer.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Eliminar Proveedor
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </SidebarInset>
   )
 }
