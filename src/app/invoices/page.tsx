@@ -6,12 +6,23 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { getDb, Invoice, Supplier, Customer } from "@/lib/db"
-import { ExternalLink, Search, Filter, Plus, Calendar as CalendarIcon } from "lucide-react"
+import { getDb, Invoice, Supplier, Customer, updateInvoice, deleteInvoice } from "@/lib/db"
+import { ExternalLink, Search, Filter, Plus, Calendar as CalendarIcon, Edit, Trash2, Save } from "lucide-react"
 import Link from "next/link"
 import { Badge } from "@/components/ui/badge"
+import { useToast } from "@/hooks/use-toast"
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogDescription
+} from "@/components/ui/dialog"
+import { Label } from "@/components/ui/label"
 
 export default function InvoicesPage() {
+  const { toast } = useToast()
   const [db, setDb] = useState<any>(null)
   const [filters, setFilters] = useState({
     search: '',
@@ -19,9 +30,39 @@ export default function InvoicesPage() {
     status: 'all',
   })
 
+  // Estados para la edición
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
+  const [editFormData, setEditFormData] = useState<Invoice | null>(null)
+
   useEffect(() => {
-    setDb(getDb())
+    refreshData()
   }, [])
+
+  const refreshData = () => {
+    setDb(getDb())
+  }
+
+  const handleOpenEdit = (invoice: Invoice) => {
+    setEditFormData({ ...invoice })
+    setIsEditDialogOpen(true)
+  }
+
+  const handleSaveEdit = () => {
+    if (editFormData) {
+      updateInvoice(editFormData)
+      toast({ title: "Factura actualizada", description: "Los cambios se han guardado correctamente." })
+      setIsEditDialogOpen(false)
+      refreshData()
+    }
+  }
+
+  const handleDelete = (id: string) => {
+    if (confirm("¿Estás seguro de que deseas eliminar esta factura?")) {
+      deleteInvoice(id)
+      toast({ title: "Factura eliminada" })
+      refreshData()
+    }
+  }
 
   if (!db) return null
 
@@ -44,11 +85,13 @@ export default function InvoicesPage() {
           <SidebarTrigger />
           <h1 className="text-xl font-semibold text-primary">Listado de Facturas</h1>
         </div>
-        <Button asChild className="bg-accent hover:bg-accent/90">
-          <Link href="/invoices/new">
-            <Plus className="mr-2 h-4 w-4" /> Nueva Factura
-          </Link>
-        </Button>
+        <div className="flex gap-2">
+          <Button asChild className="bg-accent hover:bg-accent/90">
+            <Link href="/invoices/new">
+              <Plus className="mr-2 h-4 w-4" /> Nueva Factura
+            </Link>
+          </Button>
+        </div>
       </header>
 
       <div className="p-6 space-y-6">
@@ -109,6 +152,7 @@ export default function InvoicesPage() {
                 <TableHead>Importe</TableHead>
                 <TableHead>Estado</TableHead>
                 <TableHead>Drive</TableHead>
+                <TableHead className="text-right">Acciones</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -118,7 +162,7 @@ export default function InvoicesPage() {
                     <TableCell className="font-medium">{inv.invoiceNumber}</TableCell>
                     <TableCell>{new Date(inv.date).toLocaleDateString()}</TableCell>
                     <TableCell>{db.suppliers.find((s: any) => s.id === inv.supplierId)?.name}</TableCell>
-                    <TableCell>{db.customers.find((c: any) => c.id === inv.customerId)?.name}</TableCell>
+                    <TableCell>{db.customers.find((c: any) => c.id === inv.customerId)?.name || 'N/A'}</TableCell>
                     <TableCell>
                       <Badge variant="outline">{inv.location}</Badge>
                     </TableCell>
@@ -139,18 +183,28 @@ export default function InvoicesPage() {
                             <ExternalLink className="h-4 w-4 text-primary" />
                           </a>
                         )}
-                        {inv.paymentUrl && (
-                          <a href={inv.paymentUrl} target="_blank" rel="noopener noreferrer" title="Ver Comprobante">
-                            <FileText className="h-4 w-4 text-accent" />
-                          </a>
-                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-2">
+                        <Button variant="ghost" size="icon" onClick={() => handleOpenEdit(inv)}>
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          className="text-destructive hover:bg-destructive/10"
+                          onClick={() => handleDelete(inv.id)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
                       </div>
                     </TableCell>
                   </TableRow>
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={8} className="text-center py-10 text-muted-foreground">
+                  <TableCell colSpan={9} className="text-center py-10 text-muted-foreground">
                     No se encontraron facturas con los filtros seleccionados.
                   </TableCell>
                 </TableRow>
@@ -159,6 +213,90 @@ export default function InvoicesPage() {
           </Table>
         </div>
       </div>
+
+      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>Editar Factura</DialogTitle>
+            <DialogDescription>Modifica los detalles de la factura seleccionada.</DialogDescription>
+          </DialogHeader>
+          {editFormData && (
+            <div className="grid gap-4 py-4">
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="inv-num" className="text-right">Nº Factura</Label>
+                <Input 
+                  id="inv-num" 
+                  value={editFormData.invoiceNumber} 
+                  onChange={(e) => setEditFormData({...editFormData, invoiceNumber: e.target.value})}
+                  className="col-span-3" 
+                />
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="inv-date" className="text-right">Fecha</Label>
+                <Input 
+                  id="inv-date" 
+                  type="date"
+                  value={editFormData.date} 
+                  onChange={(e) => setEditFormData({...editFormData, date: e.target.value})}
+                  className="col-span-3" 
+                />
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="inv-amount" className="text-right">Importe (€)</Label>
+                <Input 
+                  id="inv-amount" 
+                  type="number"
+                  step="0.01"
+                  value={editFormData.amount} 
+                  onChange={(e) => setEditFormData({...editFormData, amount: parseFloat(e.target.value) || 0})}
+                  className="col-span-3" 
+                />
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label className="text-right">Estado</Label>
+                <div className="col-span-3">
+                  <Select 
+                    value={editFormData.status} 
+                    onValueChange={(v: any) => setEditFormData({...editFormData, status: v})}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Pendiente">Pendiente</SelectItem>
+                      <SelectItem value="Pagado">Pagado</SelectItem>
+                      <SelectItem value="Vencido">Vencido</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label className="text-right">Local</Label>
+                <div className="col-span-3">
+                  <Select 
+                    value={editFormData.location} 
+                    onValueChange={(v: any) => setEditFormData({...editFormData, location: v})}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Local A">Local A</SelectItem>
+                      <SelectItem value="Local B">Local B</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsEditDialogOpen(false)}>Cancelar</Button>
+            <Button onClick={handleSaveEdit} className="bg-primary">
+              <Save className="mr-2 h-4 w-4" /> Guardar Cambios
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </SidebarInset>
   )
 }
