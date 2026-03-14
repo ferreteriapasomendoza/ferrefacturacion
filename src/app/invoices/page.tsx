@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useEffect, useState } from "react"
@@ -19,6 +20,16 @@ import {
   DialogFooter,
   DialogDescription
 } from "@/components/ui/dialog"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Label } from "@/components/ui/label"
 
 export default function InvoicesPage() {
@@ -34,6 +45,9 @@ export default function InvoicesPage() {
   // Estados para la edición
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
   const [editFormData, setEditFormData] = useState<Invoice | null>(null)
+
+  // Estado para la eliminación
+  const [invoiceToDelete, setInvoiceToDelete] = useState<string | null>(null)
 
   useEffect(() => {
     refreshData()
@@ -83,10 +97,11 @@ export default function InvoicesPage() {
     }
   }
 
-  const handleDelete = (id: string) => {
-    if (confirm("¿Estás seguro de que deseas eliminar esta factura?")) {
-      deleteInvoice(id)
+  const confirmDelete = () => {
+    if (invoiceToDelete) {
+      deleteInvoice(invoiceToDelete)
       toast({ title: "Factura eliminada" })
+      setInvoiceToDelete(null)
       refreshData()
     }
   }
@@ -237,7 +252,7 @@ export default function InvoicesPage() {
                           variant="ghost" 
                           size="icon" 
                           className="text-destructive hover:bg-destructive/10"
-                          onClick={() => handleDelete(inv.id)}
+                          onClick={() => setInvoiceToDelete(inv.id)}
                           title="Eliminar"
                         >
                           <Trash2 className="h-4 w-4" />
@@ -374,6 +389,23 @@ export default function InvoicesPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <AlertDialog open={!!invoiceToDelete} onOpenChange={(open) => !open && setInvoiceToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Estás seguro?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Esta acción eliminará permanentemente la factura y no se puede deshacer.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              Eliminar Factura
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </SidebarInset>
   )
 }
