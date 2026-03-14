@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { getDb, addInvoice, Supplier, Customer } from "@/lib/db"
-import { Loader2, Save, ArrowLeft, Upload, Link as LinkIcon, Info } from "lucide-react"
+import { Loader2, Save, ArrowLeft, Upload, Link as LinkIcon, Info, Database } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
 import Link from "next/link"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
@@ -42,26 +42,24 @@ export default function NewInvoicePage() {
 
     setIsUploading(true)
     
-    // NOTA PARA EL DESARROLLADOR:
-    // Para subir realmente a Google Drive, aquí llamarías a la API de Google Drive
-    // fetch('https://www.googleapis.com/upload/drive/v3/files...', { method: 'POST', body: file, headers: { Authorization: `Bearer ${accessToken}` } })
-    
-    setTimeout(() => {
-      const simulatedDriveUrl = `https://drive.google.com/file/d/simulated-${Math.random().toString(36).substring(7)}/view`
-      
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const base64 = event.target?.result as string;
       setFormData(prev => ({
         ...prev,
-        driveUrl: simulatedDriveUrl
+        driveUrl: base64
       }))
-
       toast({
-        title: db?.integrations?.googleDrive?.connected ? "Archivo subido a Drive" : "Archivo procesado (Simulación)",
-        description: db?.integrations?.googleDrive?.connected 
-          ? "El documento se ha guardado en tu cuenta de Google Drive." 
-          : "Para una subida real, conecta tu cuenta en el panel de Administración."
+        title: "Documento procesado",
+        description: "El archivo se ha guardado en la base de datos local."
       })
       setIsUploading(false)
-    }, 1500)
+    };
+    reader.onerror = () => {
+      toast({ variant: "destructive", title: "Error", description: "No se pudo leer el archivo." });
+      setIsUploading(false);
+    };
+    reader.readAsDataURL(file);
   }
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -95,16 +93,14 @@ export default function NewInvoicePage() {
       </header>
 
       <div className="p-6 max-w-4xl mx-auto space-y-6">
-        <Card className="border-primary/20 bg-primary/5">
+        <Card className="border-accent/20 bg-accent/5">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Upload className="h-5 w-5 text-primary" />
-              Subida a Google Drive
+              <Database className="h-5 w-5 text-accent" />
+              Almacenamiento en Base de Datos
             </CardTitle>
             <CardDescription>
-              {db.integrations?.googleDrive?.connected 
-                ? "Conectado a Google Drive. El archivo se subirá a tu cuenta." 
-                : "El archivo se almacenará simuladamente. Conecta tu cuenta en Administración para subidas reales."}
+              El archivo seleccionado se guardará directamente dentro de tu sistema de gestión local.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -113,24 +109,24 @@ export default function NewInvoicePage() {
                 type="file" 
                 accept="image/*,application/pdf" 
                 className="hidden" 
-                id="drive-upload"
+                id="local-upload"
                 onChange={handleFileUpload}
                 disabled={isUploading}
               />
               <Label 
-                htmlFor="drive-upload" 
-                className="flex flex-1 items-center justify-center p-8 border-2 border-dashed border-primary/40 rounded-lg cursor-pointer hover:bg-primary/10 transition-colors"
+                htmlFor="local-upload" 
+                className="flex flex-1 items-center justify-center p-8 border-2 border-dashed border-accent/40 rounded-lg cursor-pointer hover:bg-accent/10 transition-colors"
               >
                 {isUploading ? (
                   <div className="flex flex-col items-center gap-2">
-                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                    <span>Subiendo a Google Drive...</span>
+                    <Loader2 className="h-8 w-8 animate-spin text-accent" />
+                    <span>Guardando en BD...</span>
                   </div>
                 ) : (
                   <div className="flex flex-col items-center gap-2">
-                    <Upload className="h-8 w-8 text-primary" />
-                    <span className="font-medium text-primary">Haz clic para subir documento</span>
-                    <span className="text-xs text-muted-foreground">Soporta PNG, JPG, PDF</span>
+                    <Upload className="h-8 w-8 text-accent" />
+                    <span className="font-medium text-accent">Haz clic para adjuntar documento</span>
+                    <span className="text-xs text-muted-foreground">Se guardará como Base64 en el JSON</span>
                   </div>
                 )}
               </Label>
@@ -227,24 +223,24 @@ export default function NewInvoicePage() {
               </div>
               <div className="space-y-2">
                 <Label className="flex items-center gap-1">
-                  Enlace Google Drive
+                  Enlace / Dato del Documento
                   <TooltipProvider>
                     <Tooltip>
                       <TooltipTrigger asChild>
                         <Info className="h-3 w-3 text-muted-foreground cursor-help" />
                       </TooltipTrigger>
                       <TooltipContent>
-                        <p className="text-xs">Para subidas reales, activa la integración en Administración.</p>
+                        <p className="text-xs">Se genera automáticamente al adjuntar un archivo.</p>
                       </TooltipContent>
                     </Tooltip>
                   </TooltipProvider>
                 </Label>
                 <div className="relative">
                   <Input 
-                    placeholder="Generado automáticamente al subir..." 
-                    value={formData.driveUrl}
-                    onChange={(e) => setFormData({...formData, driveUrl: e.target.value})}
-                    className="pr-10"
+                    placeholder="Contenido del archivo..." 
+                    value={formData.driveUrl.substring(0, 50) + (formData.driveUrl ? "..." : "")}
+                    readOnly
+                    className="pr-10 bg-muted"
                   />
                   <LinkIcon className="absolute right-3 top-2.5 h-4 w-4 text-muted-foreground" />
                 </div>

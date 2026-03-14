@@ -7,12 +7,10 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
-import { Input } from "@/components/ui/input"
-import { getDb, User, addPaymentMethod, deletePaymentMethod, updateIntegrations } from "@/lib/db"
-import { Shield, UserPlus, Lock, Database, Trash2, CreditCard, Plus, Cloud, ExternalLink } from "lucide-react"
+import { getDb, User, addPaymentMethod, deletePaymentMethod } from "@/lib/db"
+import { Shield, UserPlus, Lock, Database, Trash2, CreditCard, Plus, FileJson } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { useToast } from "@/hooks/use-toast"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 
 export default function AdminPage() {
   const { toast } = useToast()
@@ -41,19 +39,7 @@ export default function AdminPage() {
     toast({ title: "Forma de pago eliminada" })
   }
 
-  const handleConnectDrive = () => {
-    const isConnected = !!db?.integrations?.googleDrive?.connected
-    updateIntegrations({ connected: !isConnected })
-    refreshData()
-    toast({ 
-      title: !isConnected ? "Google Drive conectado" : "Google Drive desconectado",
-      description: !isConnected ? "Ahora puedes subir archivos reales a tu cuenta." : ""
-    })
-  }
-
   if (!db) return null
-
-  const isDriveConnected = !!db?.integrations?.googleDrive?.connected
 
   return (
     <SidebarInset>
@@ -72,39 +58,31 @@ export default function AdminPage() {
           <Card className="border-accent/50 bg-accent/5">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Cloud className="h-5 w-5 text-accent" />
-                Integración con Google Cloud
+                <FileJson className="h-5 w-5 text-accent" />
+                Almacenamiento Local (JSON)
               </CardTitle>
               <CardDescription>
-                Conecta tu cuenta para subir facturas directamente a Google Drive.
+                Todos los datos y documentos se guardan directamente en tu navegador.
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-4">
-              <Alert>
-                <Cloud className="h-4 w-4" />
-                <AlertTitle>¿Cómo configurar la subida real?</AlertTitle>
-                <AlertDescription className="text-xs">
-                  Para que la subida no sea una simulación, debes habilitar la <strong>Google Drive API</strong> en Google Cloud Console e insertar tu Client ID de OAuth 2.0.
-                </AlertDescription>
-              </Alert>
-              <div className="flex items-center justify-between p-4 border rounded-lg bg-background">
-                <div className="flex items-center gap-3">
-                  <div className={`p-2 rounded-full ${isDriveConnected ? 'bg-emerald-100 text-emerald-600' : 'bg-muted text-muted-foreground'}`}>
-                    <Cloud className="h-5 w-5" />
+            <CardContent className="space-y-4 text-sm">
+              <p>
+                Actualmente, la aplicación utiliza <strong>LocalStorage</strong> para persistir la información. 
+                Los documentos adjuntos se convierten a Base64 y se incluyen en la base de datos local.
+              </p>
+              <div className="p-4 border rounded-lg bg-background">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <Database className="h-5 w-5 text-primary" />
+                    <div>
+                      <p className="font-medium text-xs">Estado de la Base de Datos</p>
+                      <p className="text-[10px] text-muted-foreground uppercase">Activa y Persistente</p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="font-medium">Google Drive API</p>
-                    <p className="text-xs text-muted-foreground">
-                      {isDriveConnected ? 'Conectado como: admin@empresa.com' : 'Sin conectar'}
-                    </p>
-                  </div>
+                  <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200">
+                    Sincronizado
+                  </Badge>
                 </div>
-                <Button 
-                  variant={isDriveConnected ? "outline" : "default"} 
-                  onClick={handleConnectDrive}
-                >
-                  {isDriveConnected ? "Desconectar" : "Conectar Cuenta"}
-                </Button>
               </div>
             </CardContent>
           </Card>
@@ -229,13 +207,25 @@ export default function AdminPage() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <Button variant="outline" className="w-full justify-start">
+              <Button variant="outline" className="w-full justify-start" onClick={() => {
+                 const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(db));
+                 const downloadAnchorNode = document.createElement('a');
+                 downloadAnchorNode.setAttribute("href", dataStr);
+                 downloadAnchorNode.setAttribute("download", "BaseDeDatos.json");
+                 document.body.appendChild(downloadAnchorNode);
+                 downloadAnchorNode.click();
+                 downloadAnchorNode.remove();
+              }}>
                 Exportar BaseDeDatos.json
               </Button>
-              <Button variant="outline" className="w-full justify-start">
-                Importar datos externos
-              </Button>
-              <Button variant="destructive" className="w-full justify-start">
+              <Button variant="destructive" className="w-full justify-start" onClick={() => {
+                if(confirm('¿Seguro quieres borrar el historial de pagos?')) {
+                  const newDb = {...db, invoices: []};
+                  localStorage.setItem('BaseDeDatos_JSON', JSON.stringify(newDb));
+                  refreshData();
+                  toast({ title: "Historial borrado" });
+                }
+              }}>
                 Borrar historial de pagos
               </Button>
             </CardContent>

@@ -7,8 +7,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { getDb, Invoice, Supplier, Customer, updateInvoice, deleteInvoice } from "@/lib/db"
-import { ExternalLink, Search, Filter, Plus, Calendar as CalendarIcon, Edit, Trash2, Save, Upload, Loader2, Link as LinkIcon, FileSearch } from "lucide-react"
+import { getDb, Invoice, Supplier, updateInvoice, deleteInvoice } from "@/lib/db"
+import { Search, Plus, Calendar as CalendarIcon, Edit, Trash2, Save, Upload, Loader2, FileSearch, Database } from "lucide-react"
 import Link from "next/link"
 import { Badge } from "@/components/ui/badge"
 import { useToast } from "@/hooks/use-toast"
@@ -42,11 +42,8 @@ export default function InvoicesPage() {
     status: 'all',
   })
 
-  // Estados para la edición
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
   const [editFormData, setEditFormData] = useState<Invoice | null>(null)
-
-  // Estado para la eliminación
   const [invoiceToDelete, setInvoiceToDelete] = useState<string | null>(null)
 
   useEffect(() => {
@@ -67,25 +64,17 @@ export default function InvoicesPage() {
     if (!file) return
 
     setIsUploading(true)
-    
-    // Simulamos la subida a Google Drive
-    setTimeout(() => {
-      const simulatedDriveUrl = `https://drive.google.com/file/d/simulated-${Math.random().toString(36).substring(7)}/view`
-      
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const base64 = event.target?.result as string;
       setEditFormData(prev => {
         if (!prev) return prev;
-        return {
-          ...prev,
-          driveUrl: simulatedDriveUrl
-        }
-      })
-
-      toast({
-        title: "Documento actualizado",
-        description: "El nuevo archivo se ha cargado en Google Drive."
-      })
-      setIsUploading(false)
-    }, 1500)
+        return { ...prev, driveUrl: base64 }
+      });
+      toast({ title: "Documento actualizado", description: "El archivo se ha guardado localmente." });
+      setIsUploading(false);
+    };
+    reader.readAsDataURL(file);
   }
 
   const handleSaveEdit = () => {
@@ -110,7 +99,7 @@ export default function InvoicesPage() {
 
   const filteredInvoices = db.invoices.filter((inv: Invoice) => {
     const supplier = db.suppliers.find((s: Supplier) => s.id === inv.supplierId)?.name || ''
-    const customer = db.customers.find((c: Customer) => c.id === inv.customerId)?.name || ''
+    const customer = db.customers.find((c: any) => c.id === inv.customerId)?.name || ''
     const matchesSearch = inv.invoiceNumber.toLowerCase().includes(filters.search.toLowerCase()) || 
                          supplier.toLowerCase().includes(filters.search.toLowerCase()) ||
                          customer.toLowerCase().includes(filters.search.toLowerCase())
@@ -126,6 +115,14 @@ export default function InvoicesPage() {
       currency: 'ARS',
       currencyDisplay: 'symbol'
     }).format(amount);
+  };
+
+  const handleViewFile = (url: string) => {
+    if (!url) return;
+    const win = window.open();
+    if (win) {
+      win.document.write(`<iframe src="${url}" frameborder="0" style="border:0; top:0px; left:0px; bottom:0px; right:0px; width:100%; height:100%;" allowfullscreen></iframe>`);
+    }
   };
 
   return (
@@ -231,13 +228,11 @@ export default function InvoicesPage() {
                         <Button 
                           variant="ghost" 
                           size="sm" 
-                          asChild 
+                          onClick={() => handleViewFile(inv.driveUrl)}
                           className="text-primary hover:text-primary/80 h-8 px-2 flex items-center gap-1"
                         >
-                          <a href={inv.driveUrl} target="_blank" rel="noopener noreferrer">
-                            <FileSearch className="h-4 w-4" />
-                            <span>Ver Archivo</span>
-                          </a>
+                          <FileSearch className="h-4 w-4" />
+                          <span>Ver Archivo</span>
                         </Button>
                       ) : (
                         <span className="text-muted-foreground text-xs italic">Sin archivo</span>
@@ -347,15 +342,12 @@ export default function InvoicesPage() {
                 </div>
               </div>
               <div className="grid grid-cols-4 items-start gap-4">
-                <Label className="text-right pt-2">Factura (PDF/Imagen)</Label>
+                <Label className="text-right pt-2">Archivo (Local)</Label>
                 <div className="col-span-3 space-y-2">
                   <div className="flex gap-2">
-                    <Input 
-                      value={editFormData.driveUrl} 
-                      onChange={(e) => setEditFormData({...editFormData, driveUrl: e.target.value})}
-                      placeholder="Enlace de Drive"
-                      className="flex-1"
-                    />
+                    <div className="flex-1 px-3 py-2 border rounded-md bg-muted text-xs truncate">
+                      {editFormData.driveUrl ? "Archivo adjunto (Base64)" : "Sin archivo"}
+                    </div>
                     <Input 
                       type="file" 
                       id="edit-file-upload" 
@@ -374,9 +366,6 @@ export default function InvoicesPage() {
                       </label>
                     </Button>
                   </div>
-                  <p className="text-[10px] text-muted-foreground italic">
-                    Puedes pegar el enlace directamente o subir un nuevo archivo para generar uno automáticamente.
-                  </p>
                 </div>
               </div>
             </div>
