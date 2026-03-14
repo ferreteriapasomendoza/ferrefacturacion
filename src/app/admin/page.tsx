@@ -7,10 +7,11 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
-import { getDb, User, addPaymentMethod, deletePaymentMethod } from "@/lib/db"
-import { Shield, UserPlus, Lock, Database, Trash2, CreditCard, Plus, FileJson } from "lucide-react"
+import { getDb, User, addPaymentMethod, deletePaymentMethod, saveDb } from "@/lib/db"
+import { Shield, UserPlus, Lock, Database, Trash2, CreditCard, Plus, FileJson, Upload } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { useToast } from "@/hooks/use-toast"
+import { Label } from "@/components/ui/label"
 
 export default function AdminPage() {
   const { toast } = useToast()
@@ -37,6 +38,24 @@ export default function AdminPage() {
     deletePaymentMethod(method)
     refreshData()
     toast({ title: "Forma de pago eliminada" })
+  }
+
+  const handleImportDb = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+
+    const reader = new FileReader()
+    reader.onload = (event) => {
+      try {
+        const json = JSON.parse(event.target?.result as string)
+        saveDb(json)
+        refreshData()
+        toast({ title: "Base de Datos importada", description: "La información se ha actualizado correctamente." })
+      } catch (err) {
+        toast({ variant: "destructive", title: "Error", description: "El archivo no es un JSON válido." })
+      }
+    }
+    reader.readAsText(file)
   }
 
   if (!db) return null
@@ -218,10 +237,26 @@ export default function AdminPage() {
               }}>
                 Exportar BaseDeDatos.json
               </Button>
+              
+              <div className="space-y-2">
+                <input 
+                  type="file" 
+                  accept=".json" 
+                  id="import-db" 
+                  className="hidden" 
+                  onChange={handleImportDb}
+                />
+                <Button variant="outline" className="w-full justify-start" asChild>
+                  <Label htmlFor="import-db" className="cursor-pointer font-normal flex items-center">
+                    <Upload className="h-4 w-4 mr-2" /> Importar BaseDeDatos.json
+                  </Label>
+                </Button>
+              </div>
+
               <Button variant="destructive" className="w-full justify-start" onClick={() => {
                 if(confirm('¿Seguro quieres borrar el historial de pagos?')) {
                   const newDb = {...db, invoices: []};
-                  localStorage.setItem('BaseDeDatos_JSON', JSON.stringify(newDb));
+                  saveDb(newDb);
                   refreshData();
                   toast({ title: "Historial borrado" });
                 }
