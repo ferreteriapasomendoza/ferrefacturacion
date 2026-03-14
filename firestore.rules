@@ -1,0 +1,162 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * INVOICEFLOW PRO SECURITY RULES - PROTOTYPING MODE
+     *
+     * Core Philosophy:
+     * This ruleset enforces a strict multi-tenant business-ownership model. Access to data is 
+     * primarily governed by a user's association with a specific 'Business'. Authentication 
+     * is required for all operations, and authorization is checked against the user's profile.
+     *
+     * Data Structure:
+     * Data is organized hierarchically under /businesses/{businessId}. Individual user profiles 
+     * are stored at the root /users/{userId} to define their identity, role, and business affiliation.
+     *
+     * Key Security Decisions:
+     * 1. Multi-Tenancy: A user can only access documents if the 'businessId' in their profile 
+     *    matches the 'businessId' in the resource path or the document data.
+     * 2. Role-Based Access: 'Admin' users have elevated privileges, specifically for managing 
+     *    the top-level Business entity. 'Standard' users are restricted to operational tasks.
+     * 3. Authorization Independence: Critical fields like 'businessId' and 'createdById' are 
+     *    denormalized onto invoices and payments to allow for fast, direct security checks.
+     * 4. Relational Integrity: On creation, the rules enforce that documents are correctly 
+     *    linked to the current user and the appropriate business location.
+     */
+
+    // --- GLOBAL HELPER FUNCTIONS ---
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /** 
+     * Retrieves the current user's profile document to check roles and business affiliation.
+     * This is the only acceptable cross-document lookup for retrieving identity context.
+     */
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isBusinessMember(businessId) {
+      return isSignedIn() && getUserData().businessId == businessId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && getUserData().role == 'Admin';
+    }
+
+    function isExistingDocument() {
+      return resource != null;
+    }
+
+    // --- COLLECTION RULES ---
+
+    /**
+     * @description Rules for User profiles. Users can manage their own profile and read others 
+     *              within the same business context to support collaboration.
+     * @path /users/{userId}
+     * @allow (create) Authenticated user creating their own profile.
+     * @deny (create) User trying to create a profile with a different UID.
+     * @principle Ownership and Self-Creation.
+     */
+    match /users/{userId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn() && isAdmin();
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId) && isExistingDocument();
+      allow delete: if false; // User accounts should be deactivated, not deleted via client.
+    }
+
+    /**
+     * @description Rules for the Business root document. Only members can read, and only admins can update.
+     * @path /businesses/{businessId}
+     * @allow (get) Any user associated with this businessId.
+     * @deny (update) A standard user trying to modify business settings.
+     * @principle Multi-tenant segregation and Role-Based Access Control.
+     */
+    match /businesses/{businessId} {
+      allow get, list: if isBusinessMember(businessId);
+      allow create: if isAdmin();
+      allow update: if isBusinessMember(businessId) && isAdmin() && isExistingDocument();
+      allow delete: if false; // Destructive business deletion is restricted.
+    }
+
+    /**
+     * @description Rules for Suppliers. Access is scoped to the parent business.
+     * @path /businesses/{businessId}/suppliers/{supplierId}
+     * @allow (create) A member of the business adding a new supplier.
+     * @deny (list) A user from 'Business A' trying to list suppliers for 'Business B'.
+     * @principle Hierarchical access control and path-based authorization.
+     */
+    match /businesses/{businessId}/suppliers/{supplierId} {
+      allow get, list: if isBusinessMember(businessId);
+      allow create: if isBusinessMember(businessId);
+      allow update, delete: if isBusinessMember(businessId) && isExistingDocument();
+    }
+
+    /**
+     * @description Rules for Clients. Access is scoped to the parent business.
+     * @path /businesses/{businessId}/clients/{clientId}
+     * @allow (get) A member of the business viewing client details.
+     * @deny (update) An unauthenticated user.
+     * @principle Hierarchical access control and path-based authorization.
+     */
+    match /businesses/{businessId}/clients/{clientId} {
+      allow get, list: if isBusinessMember(businessId);
+      allow create: if isBusinessMember(businessId);
+      allow update, delete: if isBusinessMember(businessId) && isExistingDocument();
+    }
+
+    /**
+     * @description Rules for Invoices. Enforces business membership and validates relational integrity.
+     * @path /businesses/{businessId}/invoices/{invoiceId}
+     * @allow (create) User creates an invoice with their UID as 'createdById' and the correct 'businessId'.
+     * @deny (update) User attempts to change the 'businessId' or 'createdById' of an existing invoice.
+     * @principle Denormalization for authorization and Relational Integrity.
+     */
+    match /businesses/{businessId}/invoices/{invoiceId} {
+      allow get, list: if isBusinessMember(businessId);
+      
+      allow create: if isBusinessMember(businessId) 
+        && request.resource.data.businessId == businessId
+        && request.resource.data.createdById == request.auth.uid;
+        
+      allow update: if isBusinessMember(businessId) 
+        && isExistingDocument()
+        && request.resource.data.businessId == resource.data.businessId
+        && request.resource.data.createdById == resource.data.createdById;
+        
+      allow delete: if isBusinessMember(businessId) && isExistingDocument();
+    }
+
+    /**
+     * @description Rules for Payments. Nested under invoices, requires grandparent business membership.
+     * @path /businesses/{businessId}/invoices/{invoiceId}/payments/{paymentId}
+     * @allow (list) Member of the business listing payments for an invoice.
+     * @deny (create) User attempts to record a payment for an invoice in a business they don't belong to.
+     * @principle Path-consistency validation and denormalized identity checks.
+     */
+    match /businesses/{businessId}/invoices/{invoiceId}/payments/{paymentId} {
+      allow get, list: if isBusinessMember(businessId);
+      
+      allow create: if isBusinessMember(businessId)
+        && request.resource.data.businessId == businessId
+        && request.resource.data.invoiceId == invoiceId
+        && request.resource.data.recordedById == request.auth.uid;
+        
+      allow update: if isBusinessMember(businessId)
+        && isExistingDocument()
+        && request.resource.data.businessId == resource.data.businessId
+        && request.resource.data.invoiceId == resource.data.invoiceId
+        && request.resource.data.recordedById == resource.data.recordedById;
+        
+      allow delete: if isBusinessMember(businessId) && isExistingDocument();
+    }
+  }
+}

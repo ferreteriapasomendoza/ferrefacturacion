@@ -1,0 +1,418 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user account within InvoiceFlow Pro, with assigned roles and business affiliation.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The full name of the user."
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the user, used for contact and login (external authentication).",
+          "format": "email"
+        },
+        "role": {
+          "type": "string",
+          "description": "The role assigned to the user, e.g., 'Admin', 'Standard'. Admins have elevated permissions for managing data and access."
+        },
+        "businessId": {
+          "type": "string",
+          "description": "Reference to the Business entity this user is primarily associated with. (Relationship: Business 1:N User)"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "email",
+        "role",
+        "businessId"
+      ]
+    },
+    "Business": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Business",
+      "type": "object",
+      "description": "Represents a business location managed by InvoiceFlow Pro. The application supports two such locations.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Business entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the business location, e.g., 'Local 1' or 'Main Branch'."
+        },
+        "address": {
+          "type": "string",
+          "description": "The physical address of the business location."
+        },
+        "contactEmail": {
+          "type": "string",
+          "description": "The main contact email for the business.",
+          "format": "email"
+        },
+        "contactPhone": {
+          "type": "string",
+          "description": "The main contact phone number for the business."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "address"
+      ]
+    },
+    "Supplier": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Supplier",
+      "type": "object",
+      "description": "Details of a supplier from whom goods or services are purchased.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Supplier entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The legal name of the supplier company."
+        },
+        "contactPerson": {
+          "type": "string",
+          "description": "The primary contact person at the supplier."
+        },
+        "contactEmail": {
+          "type": "string",
+          "description": "The contact email address for the supplier.",
+          "format": "email"
+        },
+        "contactPhone": {
+          "type": "string",
+          "description": "The contact phone number for the supplier."
+        },
+        "address": {
+          "type": "string",
+          "description": "The mailing address of the supplier."
+        },
+        "paymentTerms": {
+          "type": "string",
+          "description": "Standard payment terms offered by the supplier, e.g., 'Net 30', '2% 10 Net 30'."
+        },
+        "discountRate": {
+          "type": "number",
+          "description": "The standard discount rate offered by the supplier, expressed as a decimal (e.g., 0.02 for 2%)."
+        },
+        "paymentDeadlines": {
+          "type": "string",
+          "description": "Notes or descriptions regarding specific payment deadlines or cycles with the supplier, e.g., 'Monthly on 15th'."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "contactPerson",
+        "contactEmail",
+        "address",
+        "paymentTerms"
+      ]
+    },
+    "Client": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Client",
+      "type": "object",
+      "description": "Details of a client to whom goods or services are sold.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Client entity."
+        },
+        "name": {
+          "type": "string",
+          "description": "The legal name of the client company."
+        },
+        "contactPerson": {
+          "type": "string",
+          "description": "The primary contact person at the client."
+        },
+        "contactEmail": {
+          "type": "string",
+          "description": "The contact email address for the client.",
+          "format": "email"
+        },
+        "contactPhone": {
+          "type": "string",
+          "description": "The contact phone number for the client."
+        },
+        "address": {
+          "type": "string",
+          "description": "The billing or mailing address of the client."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "contactPerson",
+        "contactEmail",
+        "address"
+      ]
+    },
+    "Invoice": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Invoice",
+      "type": "object",
+      "description": "Represents a financial invoice, either from a supplier (purchase) or to a client (sales). Includes a link to the document and tracks its status.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Invoice entity."
+        },
+        "invoiceNumber": {
+          "type": "string",
+          "description": "The unique identifying number of the invoice as provided by the issuer."
+        },
+        "type": {
+          "type": "string",
+          "description": "The type of the invoice, either 'Purchase' (an invoice received from a supplier) or 'Sales' (an invoice issued to a client)."
+        },
+        "invoiceDate": {
+          "type": "string",
+          "description": "The date the invoice was issued.",
+          "format": "date"
+        },
+        "dueDate": {
+          "type": "string",
+          "description": "The date by which the invoice is due for payment.",
+          "format": "date"
+        },
+        "totalAmount": {
+          "type": "number",
+          "description": "The total amount of the invoice, including taxes and other charges."
+        },
+        "currency": {
+          "type": "string",
+          "description": "The currency in which the invoice amount is denominated (e.g., 'USD', 'EUR', 'MXN')."
+        },
+        "status": {
+          "type": "string",
+          "description": "The current payment status of the invoice, e.g., 'Pending', 'Paid', 'Partially Paid', 'Overdue', 'Cancelled'."
+        },
+        "documentUrl": {
+          "type": "string",
+          "description": "A direct URL link to the original invoice document stored in Google Drive.",
+          "format": "uri"
+        },
+        "supplierId": {
+          "type": "string",
+          "description": "Reference to the Supplier entity if this is a purchase invoice. This field is populated when 'type' is 'Purchase'. (Relationship: Supplier 1:N Invoice)"
+        },
+        "clientId": {
+          "type": "string",
+          "description": "Reference to the Client entity if this is a sales invoice. This field is populated when 'type' is 'Sales'. (Relationship: Client 1:N Invoice)"
+        },
+        "businessId": {
+          "type": "string",
+          "description": "Reference to the Business entity this invoice belongs to. Used for filtering by business location. (Relationship: Business 1:N Invoice)"
+        },
+        "createdById": {
+          "type": "string",
+          "description": "Reference to the User entity who created or last managed this invoice record. (Relationship: User 1:N Invoice)"
+        }
+      },
+      "required": [
+        "id",
+        "invoiceNumber",
+        "type",
+        "invoiceDate",
+        "totalAmount",
+        "currency",
+        "status",
+        "documentUrl",
+        "businessId",
+        "createdById"
+      ]
+    },
+    "Payment": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Payment",
+      "type": "object",
+      "description": "Records a payment made or received against a specific invoice, including the amount, date, and a link to the receipt.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Payment entity."
+        },
+        "invoiceId": {
+          "type": "string",
+          "description": "Reference to the Invoice entity this payment is associated with. (Relationship: Invoice 1:N Payment)"
+        },
+        "paymentDate": {
+          "type": "string",
+          "description": "The date and time the payment was made or received.",
+          "format": "date-time"
+        },
+        "amountPaid": {
+          "type": "number",
+          "description": "The amount of this specific payment."
+        },
+        "currency": {
+          "type": "string",
+          "description": "The currency of the payment (should typically match the invoice currency)."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "description": "The method used for the payment, e.g., 'Bank Transfer', 'Credit Card', 'Cash', 'Online Payment'."
+        },
+        "transactionReference": {
+          "type": "string",
+          "description": "An optional reference number for the payment, such as a bank transaction ID or check number."
+        },
+        "receiptUrl": {
+          "type": "string",
+          "description": "A direct URL link to a payment receipt or proof of payment document stored in Google Drive.",
+          "format": "uri"
+        },
+        "recordedById": {
+          "type": "string",
+          "description": "Reference to the User entity who recorded this payment. (Relationship: User 1:N Payment)"
+        }
+      },
+      "required": [
+        "id",
+        "invoiceId",
+        "paymentDate",
+        "amountPaid",
+        "currency",
+        "paymentMethod",
+        "recordedById"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profiles, including their assigned role and the business they are associated with. The document ID `{userId}` will correspond to the Firebase Authentication UID. This collection is crucial for determining a user's permissions and scope (e.g., which business's data they can access)."
+        }
+      },
+      {
+        "path": "/businesses/{businessId}",
+        "definition": {
+          "entityName": "Business",
+          "schema": {
+            "$ref": "#/backend/entities/Business"
+          },
+          "description": "Root collection for managing business locations. Each document represents one of the two supported business locations. Access to this collection is restricted to administrators who can manage business details. The `businessId` is a crucial parameter for segregating all subsequent business-related data.",
+          "params": [
+            {
+              "name": "businessId",
+              "description": "Unique identifier for a specific business location."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/businesses/{businessId}/suppliers/{supplierId}",
+        "definition": {
+          "entityName": "Supplier",
+          "schema": {
+            "$ref": "#/backend/entities/Supplier"
+          },
+          "description": "Subcollection for suppliers, specific to a business location. Documents contain supplier details, payment terms, discounts, and deadlines. Authorization for this collection depends on the user's association with the parent business. Includes denormalized 'businessId' implicitly from the path for authorization independence.",
+          "params": [
+            {
+              "name": "businessId",
+              "description": "Identifier of the parent business location."
+            },
+            {
+              "name": "supplierId",
+              "description": "Unique identifier for a specific supplier."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/businesses/{businessId}/clients/{clientId}",
+        "definition": {
+          "entityName": "Client",
+          "schema": {
+            "$ref": "#/backend/entities/Client"
+          },
+          "description": "Subcollection for clients, specific to a business location. Documents contain client details and contact information. Authorization for this collection depends on the user's association with the parent business. Includes denormalized 'businessId' implicitly from the path for authorization independence.",
+          "params": [
+            {
+              "name": "businessId",
+              "description": "Identifier of the parent business location."
+            },
+            {
+              "name": "clientId",
+              "description": "Unique identifier for a specific client."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/businesses/{businessId}/invoices/{invoiceId}",
+        "definition": {
+          "entityName": "Invoice",
+          "schema": {
+            "$ref": "#/backend/entities/Invoice"
+          },
+          "description": "Subcollection for invoices, scoped to a specific business. Each document represents a financial invoice (purchase or sales) and includes its type, status, and direct URL to the document. Includes denormalized 'businessId' and 'createdById' fields for authorization independence, allowing rules to directly verify access without needing to query parent documents or user profiles for every read/write operation.",
+          "params": [
+            {
+              "name": "businessId",
+              "description": "Identifier of the parent business location."
+            },
+            {
+              "name": "invoiceId",
+              "description": "Unique identifier for a specific invoice."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/businesses/{businessId}/invoices/{invoiceId}/payments/{paymentId}",
+        "definition": {
+          "entityName": "Payment",
+          "schema": {
+            "$ref": "#/backend/entities/Payment"
+          },
+          "description": "Subcollection for payments, nested under a specific invoice within a business. Each document records a payment made or received against an invoice, including amount, date, method, and receipt URL. For authorization independence, each payment document MUST include a denormalized 'businessId' (copied from its parent Invoice) and also 'recordedById', ensuring security rules can validate access by checking document fields directly.",
+          "params": [
+            {
+              "name": "businessId",
+              "description": "Identifier of the grandparent business location, denormalized from the parent invoice."
+            },
+            {
+              "name": "invoiceId",
+              "description": "Identifier of the parent invoice."
+            },
+            {
+              "name": "paymentId",
+              "description": "Unique identifier for a specific payment."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The recommended Firestore structure for InvoiceFlow Pro is designed to prioritize secure, scalable, and debuggable authorization rules, strictly adhering to the core design principles and mandates provided. The structure uses a hierarchical model primarily rooted in 'businesses' to support the multi-location requirement and facilitate data segregation.\n\n**Authorization Independence via Denormalization (Mandate A):**\nThis is a critical aspect of the design. For entities like `Invoice` and `Payment`, authorization context (`businessId`, `createdById`/`recordedById`) is denormalized directly into their documents. This eliminates the need for expensive and complex `get()` calls in security rules to check parent documents (e.g., retrieving a `Business` document to authorize access to an `Invoice`). Instead, rules can directly inspect `resource.data.businessId` or `resource.data.createdById`.\nFor `Payment` documents, which are subcollections of `Invoice`, the `businessId` from the parent `Invoice` *must* be denormalized into each `payment` document. This allows payment rules to evaluate access based on the payment document itself, without needing to `get()` the parent invoice document.\n\nWhile the mandate 'AVOID hierarchical authorization dependencies (get())' is critical, a lookup to `/users/{request.auth.uid}` is assumed to be an acceptable pattern for retrieving the *requester's own* role and business association when 'DBAC (No Custom Claims)' is also mandated. This specific `get()` call is a one-time operation for the user's identity, not a dependency on the data's hierarchical structure.\n\n**Structural Segregation (Mandate B):**\nAll documents within a given collection path share the same security posture. For example, `/businesses/{businessId}/invoices` will only contain invoices belonging to that specific `{businessId}`. This simplifies rules significantly; a rule applied to this collection automatically applies to all its documents, and the `{businessId}` wildcard makes authorization explicit.\n\n**QAPs (Rules are not Filters) (Mandate D):**\nThe structure supports secure `list` operations. Because `businessId` is either part of the path (for `suppliers`, `clients`, `invoices`, `payments`) or denormalized within the document (`invoices`, `payments`), security rules can directly enforce that a user can only `list` documents within their assigned business. For instance, a rule for `/businesses/{businessId}/invoices` would check `businessId == request.auth.token.businessId` (assuming 'token.businessId' is obtained from the user's profile upon login and passed, or a `get()` call to the user's profile is performed in the rule). This prevents users from querying across all businesses and ensures only relevant data is returned, satisfying the filtering requirements for business, user, supplier, client, and date without relying on client-side filtering after retrieving unauthorized data.\n\n**Access Modeling (Mandate C):**\n*   **User Data:** User profiles are stored in `/users/{userId}`, leveraging path-based ownership for private data. The `userId` in the path matches `request.auth.uid`.\n*   **Business-Scoped Data:** `Supplier`, `Client`, `Invoice`, and `Payment` entities are all nested under `/businesses/{businessId}`. This is a robust way to implement multi-tenancy where each business operates independently. Users' `businessId` (stored in their `/users/{userId}` profile) determines their access scope.\n*   **Global Roles (DBAC):** User roles (`Admin`, `Standard`) are stored directly on the `/users/{userId}` document, making them easily accessible for authentication and authorization checks. An admin user will have specific `role` on their `user` document, and rules will check this `role` along with `businessId` for permissions to manage businesses, users, suppliers, clients, invoices, and payments."
+  }
+}
